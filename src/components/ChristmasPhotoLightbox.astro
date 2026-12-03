@@ -103,6 +103,13 @@ const safeItems = JSON.stringify(items).replace(/</g, '\\u003c');
     padding: 3.25rem 3rem 4.5rem;
     box-sizing: border-box;
     outline: none;
+    pointer-events: none;
+  }
+
+  .christmas-lightbox__figure,
+  .christmas-lightbox__close,
+  .christmas-lightbox__nav {
+    pointer-events: auto;
   }
 
   .christmas-lightbox__figure {
