@@ -13,6 +13,7 @@ export const SITEMAP_EXCLUDED_PATHS = [
   '/dashboard',
   '/loyalty-card',
   '/events',
+  '/best-christmas-bar-cincinnati',
   '/beer-menu-tv',
   '/bengals-brunch',
   '/elder-princeton-regional-final',

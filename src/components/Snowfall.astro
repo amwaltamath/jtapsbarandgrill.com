@@ -1,0 +1,190 @@
+---
+/** Lightweight canvas snowfall; defers start until idle. Toggle + reduced-motion respected. */
+---
+
+<div class="snowfall-root" id="snowfallRoot" aria-hidden="true">
+  <canvas id="snowfallCanvas" class="snowfall-canvas"></canvas>
+  <button type="button" id="snowfallToggle" class="snowfall-toggle" aria-pressed="true" title="Toggle snow">
+    ❄
+  </button>
+</div>
+
+<style is:global>
+  .snowfall-root {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9998;
+    overflow: hidden;
+  }
+
+  .snowfall-root.is-off {
+    display: none;
+  }
+
+  .snowfall-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+  }
+
+  .snowfall-toggle {
+    pointer-events: auto;
+    position: fixed;
+    bottom: 5.5rem;
+    left: 1rem;
+    z-index: 9999;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(20, 20, 20, 0.65);
+    color: #fff;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    transition: transform 0.15s ease, opacity 0.15s ease;
+  }
+
+  .snowfall-toggle:hover {
+    transform: scale(1.08);
+  }
+
+  .snowfall-toggle[aria-pressed='false'] {
+    opacity: 0.65;
+  }
+
+  @media (max-width: 768px) {
+    .snowfall-toggle {
+      bottom: 4.75rem;
+      left: 0.75rem;
+      width: 2rem;
+      height: 2rem;
+      font-size: 0.9rem;
+    }
+  }
+</style>
+
+<script>
+  const STORAGE_KEY = 'jtaps-snow-off';
+  const FLAKE_COUNT = 42;
+
+  function initSnowfall() {
+    const root = document.getElementById('snowfallRoot');
+    const canvas = document.getElementById('snowfallCanvas') as HTMLCanvasElement | null;
+    const toggle = document.getElementById('snowfallToggle') as HTMLButtonElement | null;
+    if (!root || !canvas || !toggle) return;
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      root.classList.add('is-off');
+      toggle.hidden = true;
+      return;
+    }
+
+    let userOff = localStorage.getItem(STORAGE_KEY) === '1';
+    let raf = 0;
+    let running = false;
+
+    type Flake = { x: number; y: number; r: number; speed: number; drift: number; opacity: number };
+    let flakes: Flake[] = [];
+    let w = 0;
+    let h = 0;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const spawn = (): Flake => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: 1 + Math.random() * 2.2,
+      speed: 0.35 + Math.random() * 0.9,
+      drift: (Math.random() - 0.5) * 0.4,
+      opacity: 0.35 + Math.random() * 0.45,
+    });
+
+    const resetFlakes = () => {
+      flakes = Array.from({ length: FLAKE_COUNT }, spawn);
+    };
+
+    const draw = () => {
+      if (!running) return;
+      ctx.clearRect(0, 0, w, h);
+      for (const f of flakes) {
+        f.y += f.speed;
+        f.x += f.drift;
+        if (f.y > h + 4) {
+          f.y = -4;
+          f.x = Math.random() * w;
+        }
+        if (f.x < -4) f.x = w + 4;
+        if (f.x > w + 4) f.x = -4;
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      raf = requestAnimationFrame(draw);
+    };
+
+    function start() {
+      if (running) return;
+      running = true;
+      resize();
+      resetFlakes();
+      draw();
+      window.addEventListener('resize', onResize, { passive: true });
+    }
+
+    function stop() {
+      running = false;
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', onResize);
+      if (ctx) ctx.clearRect(0, 0, w, h);
+    }
+
+    const onResize = () => {
+      resize();
+      resetFlakes();
+    };
+
+    const syncToggle = () => {
+      const on = !userOff;
+      root.classList.toggle('is-off', !on);
+      toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
+      toggle.textContent = on ? '❄' : '○';
+      if (on && !running) start();
+      if (!on && running) stop();
+    };
+
+    toggle.addEventListener('click', () => {
+      userOff = !userOff;
+      localStorage.setItem(STORAGE_KEY, userOff ? '1' : '0');
+      syncToggle();
+    });
+
+    syncToggle();
+  }
+
+  const boot = () => {
+    if ('requestIdleCallback' in window) {
+      requestIdleCallback(() => initSnowfall(), { timeout: 2500 });
+    } else {
+      setTimeout(initSnowfall, 800);
+    }
+  };
+
+  boot();
+</script>
