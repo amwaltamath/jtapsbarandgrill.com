@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import OptimizedImage from '../components/OptimizedImage.astro';
+import ChristmasPhotoLightbox from '../components/ChristmasPhotoLightbox.astro';
 import { SITE_ORIGIN } from '../lib/site.mjs';
 
 const title = "Cincinnati Christmas Bar | J Taps Bar and Grill";
@@ -56,6 +57,25 @@ const gallery = [
     alt: "Holiday cocktail and frosted cupcakes with the Happy Holidays mural behind at JTAPS",
   },
 ];
+
+const lightboxItems = [
+  ...gallery.map(({ src, alt }) => ({ src, alt })),
+  {
+    src: '/images/christmas/jtaps-christmas-bar-cincinnati-lights-on-1600.webp',
+    alt: 'Illuminated hanging snowflake Christmas lights at JTAPS bar',
+  },
+  {
+    src: '/images/christmas/jtaps-christmas-bar-cincinnati-lights-off-1600.webp',
+    alt: 'Unlit snowflake ornaments waiting to be switched on at JTAPS',
+  },
+];
+
+const grinchLightboxIndex = gallery.findIndex((item) =>
+  item.src.includes('jtaps-christmas-bar-cincinnati-grinch-1600'),
+);
+const lightsOnLightboxIndex = gallery.length;
+const lightsOffLightboxIndex = gallery.length + 1;
+const lightboxGroup = 'christmas-bar';
 
 const faqs = [
   {
@@ -230,24 +250,44 @@ const barSchema = {
         <button type="button" id="lightsToggle" class="lights-btn" aria-pressed="true">Lights on</button>
         <div class="lights-picture">
           <div class="lights-img is-visible" data-state="on">
-            <OptimizedImage
-              src="/images/christmas/jtaps-christmas-bar-cincinnati-lights-on-1600.webp"
-              alt="Illuminated hanging snowflake Christmas lights at JTAPS bar"
-              width={800}
-              height={533}
-              loading="lazy"
-              sizes="(max-width: 768px) 100vw, 560px"
-            />
+            <button
+              type="button"
+              class="christmas-lightbox-trigger lights-lightbox-trigger"
+              data-christmas-lightbox-trigger
+              data-christmas-lightbox-group={lightboxGroup}
+              data-christmas-lightbox-index={lightsOnLightboxIndex}
+              aria-label="View larger: illuminated snowflake lights"
+            >
+              <OptimizedImage
+                src="/images/christmas/jtaps-christmas-bar-cincinnati-lights-on-1600.webp"
+                alt="Illuminated hanging snowflake Christmas lights at JTAPS bar"
+                width={800}
+                height={533}
+                loading="lazy"
+                sizes="(max-width: 768px) 100vw, 560px"
+              />
+              <span class="christmas-lightbox-trigger__hint" aria-hidden="true">Enlarge</span>
+            </button>
           </div>
           <div class="lights-img" data-state="off">
-            <OptimizedImage
-              src="/images/christmas/jtaps-christmas-bar-cincinnati-lights-off-1600.webp"
-              alt="Unlit snowflake ornaments waiting to be switched on at JTAPS"
-              width={800}
-              height={533}
-              loading="lazy"
-              sizes="(max-width: 768px) 100vw, 560px"
-            />
+            <button
+              type="button"
+              class="christmas-lightbox-trigger lights-lightbox-trigger"
+              data-christmas-lightbox-trigger
+              data-christmas-lightbox-group={lightboxGroup}
+              data-christmas-lightbox-index={lightsOffLightboxIndex}
+              aria-label="View larger: unlit snowflake ornaments"
+            >
+              <OptimizedImage
+                src="/images/christmas/jtaps-christmas-bar-cincinnati-lights-off-1600.webp"
+                alt="Unlit snowflake ornaments waiting to be switched on at JTAPS"
+                width={800}
+                height={533}
+                loading="lazy"
+                sizes="(max-width: 768px) 100vw, 560px"
+              />
+              <span class="christmas-lightbox-trigger__hint" aria-hidden="true">Enlarge</span>
+            </button>
           </div>
         </div>
       </div>
@@ -260,14 +300,24 @@ const barSchema = {
           <p>Say hi to the Grinch, hop in the red sleigh, and snap a photo in front of our Happy Holidays mural—one of the most popular stops on a Cincinnati holiday bar crawl.</p>
         </div>
         <div class="photo-op-img-wrap">
-          <OptimizedImage
-            src="/images/christmas/jtaps-christmas-bar-cincinnati-grinch-1600.webp"
-            alt="Grinch character in Santa hat at the JTAPS holiday photo area in Cincinnati"
-            width={720}
-            height={480}
-            loading="lazy"
-            sizes="(max-width: 768px) 100vw, 520px"
-          />
+          <button
+            type="button"
+            class="christmas-lightbox-trigger"
+            data-christmas-lightbox-trigger
+            data-christmas-lightbox-group={lightboxGroup}
+            data-christmas-lightbox-index={grinchLightboxIndex}
+            aria-label="View larger: Grinch holiday photo op"
+          >
+            <OptimizedImage
+              src="/images/christmas/jtaps-christmas-bar-cincinnati-grinch-1600.webp"
+              alt="Grinch character in Santa hat at the JTAPS holiday photo area in Cincinnati"
+              width={720}
+              height={480}
+              loading="lazy"
+              sizes="(max-width: 768px) 100vw, 520px"
+            />
+            <span class="christmas-lightbox-trigger__hint" aria-hidden="true">Enlarge</span>
+          </button>
         </div>
       </div>
     </section>
@@ -275,9 +325,19 @@ const barSchema = {
     <section class="xmas-gallery">
       <h2 class="section-title reveal-on-scroll">Inside the Christmas bar</h2>
       <div class="gallery-grid">
-        {gallery.map((item) => (
+        {gallery.map((item, index) => (
           <figure class:list={["gallery-item", "reveal-on-scroll", item.class]}>
-            <OptimizedImage src={item.src} alt={item.alt} width={480} height={320} loading="lazy" sizes="(max-width: 768px) 50vw, 320px" />
+            <button
+              type="button"
+              class="christmas-lightbox-trigger"
+              data-christmas-lightbox-trigger
+              data-christmas-lightbox-group={lightboxGroup}
+              data-christmas-lightbox-index={index}
+              aria-label={`View larger: ${item.alt}`}
+            >
+              <OptimizedImage src={item.src} alt={item.alt} width={480} height={320} loading="lazy" sizes="(max-width: 768px) 50vw, 320px" />
+              <span class="christmas-lightbox-trigger__hint" aria-hidden="true">Enlarge</span>
+            </button>
           </figure>
         ))}
       </div>
@@ -302,6 +362,8 @@ const barSchema = {
       </div>
     </section>
   </div>
+
+  <ChristmasPhotoLightbox items={lightboxItems} group={lightboxGroup} />
 </Layout>
 
 <script>
@@ -601,10 +663,17 @@ const barSchema = {
     inset: 0;
     opacity: 0;
     transition: opacity 0.45s ease;
+    pointer-events: none;
   }
 
   .lights-img.is-visible {
     opacity: 1;
+    pointer-events: auto;
+  }
+
+  .lights-lightbox-trigger {
+    width: 100%;
+    height: 100%;
   }
 
   .lights-img :global(img) {
@@ -639,6 +708,7 @@ const barSchema = {
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
   }
 
+  .photo-op-img-wrap .christmas-lightbox-trigger,
   .photo-op-img-wrap :global(img) {
     width: 100%;
     height: auto;
@@ -663,6 +733,10 @@ const barSchema = {
     border-radius: 8px;
     overflow: hidden;
     background: #f3f3f3;
+  }
+
+  .gallery-item .christmas-lightbox-trigger {
+    width: 100%;
   }
 
   .gallery-item :global(img) {

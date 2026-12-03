@@ -1,0 +1,372 @@
+---
+export interface ChristmasLightboxItem {
+  src: string;
+  alt: string;
+}
+
+interface Props {
+  items: ChristmasLightboxItem[];
+  /** Matches `data-christmas-lightbox-trigger` on open buttons */
+  group?: string;
+}
+
+const { items, group = 'christmas-bar' } = Astro.props;
+const safeItems = JSON.stringify(items).replace(/</g, '\\u003c');
+---
+
+<div
+  class="christmas-lightbox"
+  data-christmas-lightbox
+  data-christmas-lightbox-group={group}
+  data-christmas-lightbox-items={safeItems}
+  hidden
+  aria-hidden="true"
+>
+  <button type="button" class="christmas-lightbox__backdrop" data-christmas-lightbox-close aria-label="Close gallery"></button>
+  <div
+    class="christmas-lightbox__panel"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="christmas-lightbox-caption"
+    data-christmas-lightbox-panel
+  >
+    <button type="button" class="christmas-lightbox__close" data-christmas-lightbox-close aria-label="Close">
+      <span aria-hidden="true">✕</span>
+    </button>
+    <button type="button" class="christmas-lightbox__nav christmas-lightbox__nav--prev" data-christmas-lightbox-prev aria-label="Previous image">
+      <span aria-hidden="true">‹</span>
+    </button>
+    <button type="button" class="christmas-lightbox__nav christmas-lightbox__nav--next" data-christmas-lightbox-next aria-label="Next image">
+      <span aria-hidden="true">›</span>
+    </button>
+    <figure class="christmas-lightbox__figure">
+      <img
+        class="christmas-lightbox__img"
+        data-christmas-lightbox-img
+        alt=""
+        width="1600"
+        height="1067"
+        decoding="async"
+      />
+      <figcaption id="christmas-lightbox-caption" class="christmas-lightbox__caption" data-christmas-lightbox-caption></figcaption>
+    </figure>
+  </div>
+</div>
+
+<style is:global>
+  .christmas-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 10050;
+    display: none;
+    pointer-events: none;
+  }
+
+  .christmas-lightbox.is-open {
+    display: block;
+    pointer-events: auto;
+  }
+
+  body.christmas-lightbox-open {
+    overflow: hidden;
+  }
+
+  .christmas-lightbox__backdrop {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    cursor: default;
+  }
+  .christmas-lightbox {
+    background: rgba(0, 0, 0, 0);
+  }
+
+  .christmas-lightbox.is-open {
+    background: rgba(0, 0, 0, 0.88);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .christmas-lightbox.is-open {
+      transition: background 0.2s ease;
+    }
+  }
+
+  .christmas-lightbox__panel {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100%;
+    min-height: 100dvh;
+    padding: 3.25rem 3rem 4.5rem;
+    box-sizing: border-box;
+    outline: none;
+  }
+
+  .christmas-lightbox__figure {
+    margin: 0;
+    max-width: min(1600px, 100%);
+    width: 100%;
+    text-align: center;
+  }
+
+  .christmas-lightbox__img {
+    display: block;
+    max-width: 100%;
+    max-height: min(78vh, 78dvh);
+    width: auto;
+    height: auto;
+    margin: 0 auto;
+    object-fit: contain;
+  }
+
+  .christmas-lightbox__caption {
+    color: #eee;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    margin-top: 0.75rem;
+    padding: 0 0.5rem;
+  }
+
+  .christmas-lightbox__close {
+    position: fixed;
+    top: 0.85rem;
+    right: 0.85rem;
+    z-index: 2;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(20, 20, 20, 0.75);
+    color: #fff;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .christmas-lightbox__nav {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(20, 20, 20, 0.75);
+    color: #fff;
+    font-size: 1.75rem;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .christmas-lightbox__nav--prev {
+    left: max(0.5rem, env(safe-area-inset-left));
+  }
+
+  .christmas-lightbox__nav--next {
+    right: max(0.5rem, env(safe-area-inset-right));
+  }
+
+  .christmas-lightbox__nav:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  @media (max-width: 640px) {
+    .christmas-lightbox__panel {
+      padding: 3rem 0.75rem 4rem;
+    }
+
+    .christmas-lightbox__nav {
+      width: 2.25rem;
+      height: 2.25rem;
+      font-size: 1.4rem;
+    }
+  }
+
+  .christmas-lightbox-trigger {
+    display: block;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: none;
+    cursor: zoom-in;
+    text-align: inherit;
+    font: inherit;
+    color: inherit;
+    position: relative;
+  }
+
+  .christmas-lightbox-trigger:focus-visible {
+    outline: 2px solid var(--secondary-color, #f4c430);
+    outline-offset: 3px;
+  }
+
+  .christmas-lightbox-trigger__hint {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.55);
+    padding: 0.2rem 0.45rem;
+    border-radius: 4px;
+    pointer-events: none;
+  }
+</style>
+
+<script>
+  type Item = { src: string; alt: string };
+
+  function initChristmasLightbox(root: HTMLElement) {
+    const group = root.getAttribute('data-christmas-lightbox-group') || 'christmas-bar';
+    let items: Item[] = [];
+    try {
+      items = JSON.parse(root.getAttribute('data-christmas-lightbox-items') || '[]');
+    } catch {
+      return;
+    }
+    if (!items.length) return;
+
+    if (root.parentElement !== document.body) {
+      document.body.appendChild(root);
+    }
+
+    const img = root.querySelector('[data-christmas-lightbox-img]') as HTMLImageElement | null;
+    const caption = root.querySelector('[data-christmas-lightbox-caption]') as HTMLElement | null;
+    const panel = root.querySelector('[data-christmas-lightbox-panel]') as HTMLElement | null;
+    const prevBtn = root.querySelector('[data-christmas-lightbox-prev]') as HTMLButtonElement | null;
+    const nextBtn = root.querySelector('[data-christmas-lightbox-next]') as HTMLButtonElement | null;
+    const closeEls = root.querySelectorAll('[data-christmas-lightbox-close]');
+    if (!img || !caption || !panel || !prevBtn || !nextBtn) return;
+
+    let index = 0;
+    let lastFocus: HTMLElement | null = null;
+    let touchStartX = 0;
+
+    const focusableSel =
+      'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+    const trapFocus = (e: KeyboardEvent) => {
+      if (!root.classList.contains('is-open') || e.key !== 'Tab') return;
+      const focusables = [...panel.querySelectorAll<HTMLElement>(focusableSel)].filter(
+        (el) => !el.hasAttribute('disabled') && el.offsetParent !== null,
+      );
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    const show = (i: number) => {
+      index = (i + items.length) % items.length;
+      const item = items[index];
+      img.src = item.src;
+      img.alt = item.alt;
+      caption.textContent = item.alt;
+      const single = items.length <= 1;
+      prevBtn.disabled = single;
+      nextBtn.disabled = single;
+    };
+
+    const open = (i: number) => {
+      lastFocus = document.activeElement as HTMLElement | null;
+      show(i);
+      root.hidden = false;
+      root.classList.add('is-open');
+      root.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('christmas-lightbox-open');
+      const closeBtn = root.querySelector('.christmas-lightbox__close') as HTMLButtonElement | null;
+      closeBtn?.focus();
+    };
+
+    const close = () => {
+      root.classList.remove('is-open');
+      root.setAttribute('aria-hidden', 'true');
+      root.hidden = true;
+      document.body.classList.remove('christmas-lightbox-open');
+      img.removeAttribute('src');
+      lastFocus?.focus();
+    };
+
+    const step = (delta: number) => show(index + delta);
+
+    document.addEventListener('click', (e) => {
+      const target = e.target as Element | null;
+      const trigger = target?.closest(`[data-christmas-lightbox-trigger][data-christmas-lightbox-group="${group}"]`);
+      if (!trigger) return;
+      const raw = trigger.getAttribute('data-christmas-lightbox-index');
+      if (raw == null) return;
+      const i = Number.parseInt(raw, 10);
+      if (Number.isNaN(i)) return;
+      e.preventDefault();
+      open(i);
+    });
+
+    prevBtn.addEventListener('click', () => step(-1));
+    nextBtn.addEventListener('click', () => step(1));
+    closeEls.forEach((el) => el.addEventListener('click', close));
+
+    panel.addEventListener('keydown', trapFocus);
+
+    document.addEventListener('keydown', (e) => {
+      if (!root.classList.contains('is-open')) return;
+      if (e.key === 'Escape') close();
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        step(-1);
+      }
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        step(1);
+      }
+    });
+
+    panel.addEventListener(
+      'touchstart',
+      (e) => {
+        touchStartX = e.changedTouches[0]?.clientX ?? 0;
+      },
+      { passive: true },
+    );
+
+    panel.addEventListener(
+      'touchend',
+      (e) => {
+        if (!root.classList.contains('is-open')) return;
+        const endX = e.changedTouches[0]?.clientX ?? 0;
+        const dx = endX - touchStartX;
+        if (Math.abs(dx) < 48) return;
+        step(dx > 0 ? -1 : 1);
+      },
+      { passive: true },
+    );
+  }
+
+  function boot() {
+    document.querySelectorAll<HTMLElement>('[data-christmas-lightbox]').forEach(initChristmasLightbox);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+</script>
