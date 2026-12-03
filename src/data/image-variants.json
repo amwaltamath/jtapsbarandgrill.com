@@ -1834,5 +1834,271 @@
     "beforeBytes": 2324373,
     "jpegBytes": 145710,
     "webpBytes": 145710
+  },
+  "/images/christmas/jtaps-christmas-bar-cincinnati-bar-interior-1600.webp": {
+    "width": 1600,
+    "height": 1067,
+    "srcset": [
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-bar-interior-800.webp",
+        "w": 800,
+        "bytes": 0
+      },
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-bar-interior-1600.webp",
+        "w": 1600,
+        "bytes": 0
+      }
+    ]
+  },
+  "/images/christmas/jtaps-christmas-bar-cincinnati-beer-taps-1600.webp": {
+    "width": 1600,
+    "height": 1067,
+    "srcset": [
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-beer-taps-800.webp",
+        "w": 800,
+        "bytes": 0
+      },
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-beer-taps-1600.webp",
+        "w": 1600,
+        "bytes": 0
+      }
+    ]
+  },
+  "/images/christmas/jtaps-christmas-bar-cincinnati-candy-cane-cocktail-1600.webp": {
+    "width": 1600,
+    "height": 1067,
+    "srcset": [
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-candy-cane-cocktail-800.webp",
+        "w": 800,
+        "bytes": 0
+      },
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-candy-cane-cocktail-1600.webp",
+        "w": 1600,
+        "bytes": 0
+      }
+    ]
+  },
+  "/images/christmas/jtaps-christmas-bar-cincinnati-cocktail-christmas-lights-1600.webp": {
+    "width": 1600,
+    "height": 1067,
+    "srcset": [
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-cocktail-christmas-lights-800.webp",
+        "w": 800,
+        "bytes": 0
+      },
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-cocktail-christmas-lights-1600.webp",
+        "w": 1600,
+        "bytes": 0
+      }
+    ]
+  },
+  "/images/christmas/jtaps-christmas-bar-cincinnati-grinch-1600.webp": {
+    "width": 1600,
+    "height": 1067,
+    "srcset": [
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-grinch-800.webp",
+        "w": 800,
+        "bytes": 0
+      },
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-grinch-1600.webp",
+        "w": 1600,
+        "bytes": 0
+      }
+    ]
+  },
+  "/images/christmas/jtaps-christmas-bar-cincinnati-grinch-sleigh-photo-op-1600.webp": {
+    "width": 1600,
+    "height": 1067,
+    "srcset": [
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-grinch-sleigh-photo-op-800.webp",
+        "w": 800,
+        "bytes": 0
+      },
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-grinch-sleigh-photo-op-1600.webp",
+        "w": 1600,
+        "bytes": 0
+      }
+    ]
+  },
+  "/images/christmas/jtaps-christmas-bar-cincinnati-happy-holidays-1600.webp": {
+    "width": 1600,
+    "height": 1067,
+    "srcset": [
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-happy-holidays-800.webp",
+        "w": 800,
+        "bytes": 0
+      },
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-happy-holidays-1600.webp",
+        "w": 1600,
+        "bytes": 0
+      }
+    ]
+  },
+  "/images/christmas/jtaps-christmas-bar-cincinnati-holiday-cocktail-cupcakes-1600.webp": {
+    "width": 1600,
+    "height": 1067,
+    "srcset": [
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-holiday-cocktail-cupcakes-800.webp",
+        "w": 800,
+        "bytes": 0
+      },
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-holiday-cocktail-cupcakes-1600.webp",
+        "w": 1600,
+        "bytes": 0
+      }
+    ]
+  },
+  "/images/christmas/jtaps-christmas-bar-cincinnati-holiday-sleigh-cocktail-1600.webp": {
+    "width": 1600,
+    "height": 1067,
+    "srcset": [
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-holiday-sleigh-cocktail-800.webp",
+        "w": 800,
+        "bytes": 0
+      },
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-holiday-sleigh-cocktail-1600.webp",
+        "w": 1600,
+        "bytes": 0
+      }
+    ]
+  },
+  "/images/christmas/jtaps-christmas-bar-cincinnati-lights-off-1600.webp": {
+    "width": 1600,
+    "height": 1067,
+    "srcset": [
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-lights-off-800.webp",
+        "w": 800,
+        "bytes": 0
+      },
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-lights-off-1600.webp",
+        "w": 1600,
+        "bytes": 0
+      }
+    ]
+  },
+  "/images/christmas/jtaps-christmas-bar-cincinnati-lights-on-1600.webp": {
+    "width": 1600,
+    "height": 1067,
+    "srcset": [
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-lights-on-800.webp",
+        "w": 800,
+        "bytes": 0
+      },
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-lights-on-1600.webp",
+        "w": 1600,
+        "bytes": 0
+      }
+    ]
+  },
+  "/images/christmas/jtaps-christmas-bar-cincinnati-santa-hat-stools-1600.webp": {
+    "width": 1600,
+    "height": 1067,
+    "srcset": [
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-santa-hat-stools-800.webp",
+        "w": 800,
+        "bytes": 0
+      },
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-santa-hat-stools-1600.webp",
+        "w": 1600,
+        "bytes": 0
+      }
+    ]
+  },
+  "/images/christmas/jtaps-christmas-bar-cincinnati-snowflake-lights-ceiling-1600.webp": {
+    "width": 1600,
+    "height": 1067,
+    "srcset": [
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-snowflake-lights-ceiling-800.webp",
+        "w": 800,
+        "bytes": 0
+      },
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-snowflake-lights-ceiling-1600.webp",
+        "w": 1600,
+        "bytes": 0
+      }
+    ]
+  },
+  "/images/christmas/jtaps-christmas-bar-cincinnati-trees-and-gnome-1600.webp": {
+    "width": 1600,
+    "height": 1067,
+    "srcset": [
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-trees-and-gnome-800.webp",
+        "w": 800,
+        "bytes": 0
+      },
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-trees-and-gnome-1600.webp",
+        "w": 1600,
+        "bytes": 0
+      }
+    ]
+  },
+  "/images/christmas/jtaps-christmas-bar-cincinnati-weekly-specials-1600.webp": {
+    "width": 1600,
+    "height": 1067,
+    "srcset": [
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-weekly-specials-800.webp",
+        "w": 800,
+        "bytes": 0
+      },
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-weekly-specials-1600.webp",
+        "w": 1600,
+        "bytes": 0
+      }
+    ]
+  },
+  "/images/christmas/jtaps-christmas-bar-cincinnati-og-1200x630.webp": {
+    "width": 1200,
+    "height": 630,
+    "srcset": []
+  },
+  "/images/christmas/jtaps-christmas-bar-cincinnati-main-banner-1600.webp": {
+    "width": 1600,
+    "height": 1067,
+    "srcset": [
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-main-banner-800.webp",
+        "w": 800,
+        "bytes": 0
+      },
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-main-banner-1600.webp",
+        "w": 1600,
+        "bytes": 0
+      }
+    ]
+  },
+  "/images/christmas/jtaps-christmas-bar-cincinnati-main-banner-og-1200x630.webp": {
+    "width": 1200,
+    "height": 630,
+    "srcset": []
   }
 }

@@ -1,0 +1,823 @@
+---
+import Layout from '../layouts/Layout.astro';
+import OptimizedImage from '../components/OptimizedImage.astro';
+import ChristmasPhotoLightbox from '../components/ChristmasPhotoLightbox.astro';
+import { SITE_ORIGIN } from '../lib/site.mjs';
+
+const title = "Cincinnati Christmas Bar | J Taps Bar and Grill";
+const description =
+  "Looking for a Christmas bar in Cincinnati? J Taps on Glenway Ave brings holiday lights, photo ops, cocktails, beer on tap, and game day—West Side's festive sports bar.";
+const ogImage = "/images/christmas/jtaps-christmas-bar-cincinnati-main-banner-og-1200x630.webp";
+const heroImage = "/images/christmas/jtaps-christmas-bar-cincinnati-main-banner-1600.webp";
+
+const gallery = [
+  {
+    src: "/images/christmas/jtaps-christmas-bar-cincinnati-happy-holidays-1600.webp",
+    alt: "Happy Holidays mural with candy-cane cocktail and festive treats at JTAPS Christmas bar Cincinnati",
+  },
+  {
+    src: "/images/christmas/jtaps-christmas-bar-cincinnati-santa-hat-stools-1600.webp",
+    alt: "Bar stools at JTAPS with red Santa hats on the backs and teal under-bar lighting",
+  },
+  {
+    src: "/images/christmas/jtaps-christmas-bar-cincinnati-snowflake-lights-ceiling-1600.webp",
+    alt: "LED snowflake lights and star garland hanging from the sports bar ceiling at JTAPS",
+  },
+  {
+    src: "/images/christmas/jtaps-christmas-bar-cincinnati-trees-and-gnome-1600.webp",
+    alt: "Christmas trees and a large red gnome decoration on the bar floor at JTAPS Cincinnati",
+  },
+  {
+    src: "/images/christmas/jtaps-christmas-bar-cincinnati-grinch-1600.webp",
+    alt: "Grinch mascot in a Santa suit in front of the Happy Holidays mural at JTAPS",
+    class: "gallery-grinch",
+  },
+  {
+    src: "/images/christmas/jtaps-christmas-bar-cincinnati-beer-taps-1600.webp",
+    alt: "Beer tap wall with festive ceiling decorations and TVs at JTAPS Christmas bar",
+  },
+  {
+    src: "/images/christmas/jtaps-christmas-bar-cincinnati-weekly-specials-1600.webp",
+    alt: "Weekly specials table tent for wing night, gyro day, and Bengals Sunday at JTAPS",
+  },
+  {
+    src: "/images/christmas/jtaps-christmas-bar-cincinnati-holiday-sleigh-cocktail-1600.webp",
+    alt: "Holiday cocktail and cupcakes in front of the red sleigh photo op at JTAPS",
+  },
+  {
+    src: "/images/christmas/jtaps-christmas-bar-cincinnati-candy-cane-cocktail-1600.webp",
+    alt: "Cocktail with candy-cane garnish in front of the holiday sleigh at JTAPS",
+  },
+  {
+    src: "/images/christmas/jtaps-christmas-bar-cincinnati-cocktail-christmas-lights-1600.webp",
+    alt: "Holiday cocktail with colorful Christmas light bokeh at JTAPS bar Cincinnati",
+  },
+  {
+    src: "/images/christmas/jtaps-christmas-bar-cincinnati-holiday-cocktail-cupcakes-1600.webp",
+    alt: "Holiday cocktail and frosted cupcakes with the Happy Holidays mural behind at JTAPS",
+  },
+];
+
+const lightboxItems = [
+  ...gallery.map(({ src, alt }) => ({ src, alt })),
+  {
+    src: '/images/christmas/jtaps-christmas-bar-cincinnati-lights-on-1600.webp',
+    alt: 'Illuminated hanging snowflake Christmas lights at JTAPS bar',
+  },
+  {
+    src: '/images/christmas/jtaps-christmas-bar-cincinnati-lights-off-1600.webp',
+    alt: 'Unlit snowflake ornaments waiting to be switched on at JTAPS',
+  },
+];
+
+const grinchLightboxIndex = gallery.findIndex((item) =>
+  item.src.includes('jtaps-christmas-bar-cincinnati-grinch-1600'),
+);
+const lightsOnLightboxIndex = gallery.length;
+const lightsOffLightboxIndex = gallery.length + 1;
+const lightboxGroup = 'christmas-bar';
+
+const faqs = [
+  {
+    q: "Where is the best Christmas bar in Cincinnati?",
+    a: `JTAPS Bar and Grill at 6441 Glenway Ave transforms into a full holiday bar each winter—snowflake lights, festive garland, photo ops, and the same game-day energy on 50+ HD TVs. Many locals call it their go-to Christmas bar on Cincinnati's West Side.`,
+  },
+  {
+    q: "Is J Taps family friendly?",
+    a: "Yes. JTAPS is a family-owned neighborhood sports bar that welcomes guests of all ages for lunch and dinner. Our family-friendly atmosphere pairs holiday decor with wings, gyros, burgers, and non-alcoholic options—stop in during the hours listed on our contact page.",
+  },
+  {
+    q: "When are the holiday decorations up at JTAPS?",
+    a: "JTAPS dresses the bar for the winter holiday season each year. Decorations typically stay up through the holidays; call (513) 574-9777 or visit us to see what is on display for your visit.",
+  },
+  {
+    q: "What can I expect at a holiday bar night at JTAPS?",
+    a: "Expect hanging snowflake lights, Santa-hat bar stools, Christmas trees, a Grinch and sleigh photo-op area, holiday cocktails and cold beer on tap, famous Pete's Sauce wings, and every game on our TVs—plus weekly specials like wing night and Bengals Sunday.",
+  },
+  {
+    q: "Can I watch the game at JTAPS during the holidays?",
+    a: "Absolutely. JTAPS keeps 50+ HD TVs for Bengals, Reds, college, and national games while the bar stays decorated for the season. See our watch-the-game page for football Sunday brunch and big-event info.",
+  },
+];
+
+const barSchema = {
+  "@context": "https://schema.org",
+  "@type": "BarOrPub",
+  "@id": `${SITE_ORIGIN}/christmas-bar-cincinnati#bar`,
+  name: "JTAPS Bar and Grill",
+  url: `${SITE_ORIGIN}/christmas-bar-cincinnati`,
+  image: `${SITE_ORIGIN}/images/christmas/jtaps-christmas-bar-cincinnati-main-banner-og-1200x630.webp`,
+  telephone: "(513) 574-9777",
+  priceRange: "$$",
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "6441 Glenway Ave",
+    addressLocality: "Cincinnati",
+    addressRegion: "OH",
+    postalCode: "45211",
+    addressCountry: "US",
+  },
+  geo: {
+    "@type": "GeoCoordinates",
+    latitude: 39.1271,
+    longitude: -84.6178,
+  },
+  openingHoursSpecification: [
+    {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday"],
+      opens: "11:00",
+      closes: "00:00",
+    },
+    {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: ["Friday", "Saturday"],
+      opens: "11:00",
+      closes: "01:00",
+    },
+    {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: "Sunday",
+      opens: "11:00",
+      closes: "23:00",
+    },
+  ],
+  servesCuisine: ["American", "Greek", "Bar Food", "Wings"],
+  hasMenu: `${SITE_ORIGIN}/menu`,
+  sameAs: [
+    "https://www.facebook.com/JTAPS",
+    "https://www.instagram.com/jtapsbarandgrill",
+    "https://www.google.com/maps/place/JTAPS+Bar+and+Grill",
+  ],
+};
+---
+
+<Layout title={title} description={description} keywords="christmas bar cincinnati, best christmas bar cincinnati, holiday bar cincinnati, christmas pop-up bar cincinnati, festive sports bar cincinnati, jtaps bar and grill" ogImage={ogImage}>
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: SITE_ORIGIN },
+      { "@type": "ListItem", position: 2, name: "Christmas Bar Cincinnati", item: `${SITE_ORIGIN}/christmas-bar-cincinnati` },
+    ],
+  })} />
+
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(barSchema)} />
+
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map((f) => ({
+      "@type": "Question",
+      name: f.q,
+      acceptedAnswer: { "@type": "Answer", text: f.a },
+    })),
+  })} />
+
+  <div class="xmas-page">
+    <section class="xmas-hero">
+      <div class="xmas-hero-media">
+        <OptimizedImage
+          src={heroImage}
+          alt="JTAPS Sports Bar and Grill Happy Holidays mural with candy-cane cocktail and festive drinks at the Christmas bar in Cincinnati"
+          width={1200}
+          height={800}
+          loading="eager"
+          sizes="100vw"
+          class="xmas-hero-img"
+        />
+        <div class="xmas-hero-overlay" />
+      </div>
+      <div class="xmas-hero-content">
+        <span class="xmas-badge">Christmas Bar · Glenway Ave</span>
+        <h1>Cincinnati&apos;s Christmas Bar at J Taps</h1>
+        <p class="xmas-hero-lead">
+          The West Side sports bar you already love—dressed up for the season. Snowflake lights, Santa-hat stools,
+          holiday cocktails, beer on tap, and every game on 50+ TVs.
+        </p>
+        <div class="xmas-hero-cta">
+          <a href="/contact" class="xmas-btn primary">Plan Your Visit</a>
+          <a href="/menu" class="xmas-btn secondary">View Menu</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="xmas-intro">
+      <div class="xmas-intro-inner reveal-on-scroll">
+        <h2>A Christmas bar in Cincinnati—without leaving game day behind</h2>
+        <p>
+          Searching for a <strong>Christmas bar in Cincinnati</strong> or the <strong>best Christmas bar</strong> for
+          friends, family, or the crew after work? JTAPS Bar and Grill fills the room with festive decor and keeps the
+          same wings, gyros, and tap list you expect from a neighborhood <strong>holiday bar</strong>.
+        </p>
+        <p>
+          Whether you want a cozy <strong>holiday bar</strong> vibe for photos or a full sports watch party
+          under twinkle lights, this is the season to pull up a stool on Glenway Ave.
+        </p>
+        <ul class="xmas-link-row">
+          <li><a href="/menu">Menu</a></li>
+          <li><a href="/specials">Specials</a></li>
+          <li><a href="/events">Events</a></li>
+          <li><a href="/watch-the-game">Watch the Game</a></li>
+          <li><a href="/contact">Contact</a></li>
+          <li><a href="/blog/winterland-bar">Winterland Bar story</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="xmas-expect">
+      <h2 class="section-title reveal-on-scroll">What to expect this season</h2>
+      <div class="xmas-expect-grid">
+        <article class="xmas-card reveal-on-scroll">
+          <h3>Decor &amp; photo ops</h3>
+          <p>Snowflake ceiling lights, garland on the tap rails, Santa-hat bar stools, Christmas trees, a garden gnome, and a Grinch with a red sleigh—shareable spots without losing the sports-bar feel.</p>
+        </article>
+        <article class="xmas-card reveal-on-scroll">
+          <h3>Drinks &amp; tap beer</h3>
+          <p>Holiday cocktails (like candy-cane garnishes and festive pours), great bourbon selections, and seasonal beers on tap—plus non-alcoholic options for the family table.</p>
+        </article>
+        <article class="xmas-card reveal-on-scroll">
+          <h3>Food &amp; game day</h3>
+          <p>Famous Pete's Sauce wings, hand-carved gyros, burgers, and weekly specials—served while Bengals, Reds, and national games play across 50+ HD TVs.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="xmas-lights reveal-on-scroll">
+      <h2 class="section-title">Lights on, game on</h2>
+      <p class="section-sub">Tap the switch to see our snowflake lights glow.</p>
+      <div class="lights-stage">
+        <button type="button" id="lightsToggle" class="lights-btn" aria-pressed="true">Lights on</button>
+        <div class="lights-picture">
+          <div class="lights-img is-visible" data-state="on">
+            <button
+              type="button"
+              class="christmas-lightbox-trigger lights-lightbox-trigger"
+              data-christmas-lightbox-trigger
+              data-christmas-lightbox-group={lightboxGroup}
+              data-christmas-lightbox-index={lightsOnLightboxIndex}
+              aria-label="View larger: illuminated snowflake lights"
+            >
+              <OptimizedImage
+                src="/images/christmas/jtaps-christmas-bar-cincinnati-lights-on-1600.webp"
+                alt="Illuminated hanging snowflake Christmas lights at JTAPS bar"
+                width={800}
+                height={533}
+                loading="lazy"
+                sizes="(max-width: 768px) 100vw, 560px"
+              />
+              <span class="christmas-lightbox-trigger__hint" aria-hidden="true">Enlarge</span>
+            </button>
+          </div>
+          <div class="lights-img" data-state="off">
+            <button
+              type="button"
+              class="christmas-lightbox-trigger lights-lightbox-trigger"
+              data-christmas-lightbox-trigger
+              data-christmas-lightbox-group={lightboxGroup}
+              data-christmas-lightbox-index={lightsOffLightboxIndex}
+              aria-label="View larger: unlit snowflake ornaments"
+            >
+              <OptimizedImage
+                src="/images/christmas/jtaps-christmas-bar-cincinnati-lights-off-1600.webp"
+                alt="Unlit snowflake ornaments waiting to be switched on at JTAPS"
+                width={800}
+                height={533}
+                loading="lazy"
+                sizes="(max-width: 768px) 100vw, 560px"
+              />
+              <span class="christmas-lightbox-trigger__hint" aria-hidden="true">Enlarge</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="xmas-photo-op reveal-on-scroll">
+      <div class="photo-op-inner">
+        <div class="photo-op-text">
+          <h2>Grinch &amp; sleigh photo op</h2>
+          <p>Say hi to the Grinch, hop in the red sleigh, and snap a photo in front of our Happy Holidays mural—one of the most popular stops on a Cincinnati holiday bar crawl.</p>
+        </div>
+        <div class="photo-op-img-wrap">
+          <button
+            type="button"
+            class="christmas-lightbox-trigger"
+            data-christmas-lightbox-trigger
+            data-christmas-lightbox-group={lightboxGroup}
+            data-christmas-lightbox-index={grinchLightboxIndex}
+            aria-label="View larger: Grinch holiday photo op"
+          >
+            <OptimizedImage
+              src="/images/christmas/jtaps-christmas-bar-cincinnati-grinch-1600.webp"
+              alt="Grinch character in Santa hat at the JTAPS holiday photo area in Cincinnati"
+              width={720}
+              height={480}
+              loading="lazy"
+              sizes="(max-width: 768px) 100vw, 520px"
+            />
+            <span class="christmas-lightbox-trigger__hint" aria-hidden="true">Enlarge</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="xmas-gallery">
+      <h2 class="section-title reveal-on-scroll">Inside the Christmas bar</h2>
+      <div class="gallery-grid">
+        {gallery.map((item, index) => (
+          <figure class:list={["gallery-item", "reveal-on-scroll", item.class]}>
+            <button
+              type="button"
+              class="christmas-lightbox-trigger"
+              data-christmas-lightbox-trigger
+              data-christmas-lightbox-group={lightboxGroup}
+              data-christmas-lightbox-index={index}
+              aria-label={`View larger: ${item.alt}`}
+            >
+              <OptimizedImage src={item.src} alt={item.alt} width={480} height={320} loading="lazy" sizes="(max-width: 768px) 50vw, 320px" />
+              <span class="christmas-lightbox-trigger__hint" aria-hidden="true">Enlarge</span>
+            </button>
+          </figure>
+        ))}
+      </div>
+    </section>
+
+    <section class="xmas-faq">
+      <h2 class="section-title reveal-on-scroll">Holiday bar FAQ</h2>
+      <div class="faq-list">
+        {faqs.map((f) => (
+          <details class="faq-item reveal-on-scroll">
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+      </div>
+      <div class="xmas-visit reveal-on-scroll">
+        <h3>Visit the Christmas bar</h3>
+        <p><strong>JTAPS Bar and Grill</strong> · 6441 Glenway Ave, Cincinnati, OH 45211</p>
+        <p><a href="tel:+15135749777">(513) 574-9777</a></p>
+        <p>Mon–Thu 11am–12am · Fri–Sat 11am–1am · Sun 11am–11pm</p>
+        <a href="/contact" class="xmas-btn primary">Directions &amp; contact</a>
+      </div>
+    </section>
+  </div>
+
+  <ChristmasPhotoLightbox items={lightboxItems} group={lightboxGroup} />
+</Layout>
+
+<script>
+  const btn = document.getElementById('lightsToggle') as HTMLButtonElement | null;
+  const onImg = document.querySelector('[data-state="on"]');
+  const offImg = document.querySelector('[data-state="off"]');
+  if (btn && onImg && offImg) {
+    let on = true;
+    btn.addEventListener('click', () => {
+      on = !on;
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.textContent = on ? 'Lights on' : 'Lights off';
+      onImg.classList.toggle('is-visible', on);
+      offImg.classList.toggle('is-visible', !on);
+    });
+  }
+</script>
+
+<style>
+  .xmas-page {
+    --xmas-green: #165b33;
+    --xmas-gold: #d4af37;
+    --xmas-red: #9b1c1c;
+  }
+
+  .xmas-hero {
+    position: relative;
+    min-height: clamp(420px, 72vh, 640px);
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+    background: #111;
+  }
+
+  .xmas-hero-media {
+    position: absolute;
+    inset: 0;
+  }
+
+  .xmas-hero-media :global(.optimized-image),
+  .xmas-hero-media :global(picture) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .xmas-hero-media :global(.xmas-hero-img),
+  .xmas-hero-media :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 68% 42%;
+  }
+
+  .xmas-hero-overlay {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(105deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.55) 38%, rgba(0, 0, 0, 0.72) 58%, rgba(0, 0, 0, 0.35) 100%),
+      linear-gradient(to top, rgba(0, 0, 0, 0.9) 8%, rgba(0, 0, 0, 0.45) 48%, rgba(0, 0, 0, 0.15) 100%);
+  }
+
+  .xmas-hero-content {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 3.5rem;
+    width: 100%;
+  }
+
+  @media (min-width: 768px) {
+    .xmas-hero-content {
+      margin-left: auto;
+      margin-right: 0;
+      max-width: min(560px, 52vw);
+      padding-right: clamp(1.5rem, 4vw, 3rem);
+    }
+
+    .xmas-hero h1 {
+      max-width: none;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .xmas-hero-media :global(img) {
+      object-position: 62% 38%;
+    }
+
+    .xmas-hero-overlay {
+      background:
+        linear-gradient(100deg, transparent 0%, rgba(0, 0, 0, 0.35) 42%, rgba(0, 0, 0, 0.82) 72%),
+        linear-gradient(to top, rgba(0, 0, 0, 0.94) 12%, rgba(0, 0, 0, 0.55) 55%, rgba(0, 0, 0, 0.2));
+    }
+
+    .xmas-hero-content {
+      margin-left: auto;
+      max-width: 92%;
+      text-align: right;
+    }
+
+    .xmas-hero-cta {
+      justify-content: flex-end;
+    }
+  }
+
+  .xmas-badge {
+    display: inline-block;
+    background: var(--xmas-green);
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 0.35rem 0.75rem;
+    border-radius: 4px;
+    margin-bottom: 1rem;
+  }
+
+  .xmas-hero h1 {
+    font-family: var(--font-heading);
+    font-size: clamp(2.25rem, 6vw, 3.5rem);
+    color: #fff;
+    max-width: 14ch;
+    line-height: 1.05;
+    margin: 0 0 1rem;
+    text-shadow: 0 2px 24px rgba(0, 0, 0, 0.5);
+  }
+
+  .xmas-hero-lead {
+    color: #e8e8e8;
+    max-width: 52ch;
+    font-size: 1.05rem;
+    line-height: 1.6;
+    margin: 0 0 1.5rem;
+  }
+
+  .xmas-hero-cta,
+  .xmas-visit {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+  }
+
+  .xmas-btn {
+    display: inline-block;
+    padding: 0.85rem 1.4rem;
+    border-radius: 6px;
+    font-weight: 600;
+    text-decoration: none;
+    font-size: 0.95rem;
+  }
+
+  .xmas-btn.primary {
+    background: var(--secondary-color);
+    color: #111;
+  }
+
+  .xmas-btn.secondary {
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    color: #fff;
+    background: rgba(0, 0, 0, 0.35);
+  }
+
+  .xmas-intro {
+    padding: 4rem 1.5rem;
+    background: var(--bg-warm);
+  }
+
+  .xmas-intro-inner {
+    max-width: 820px;
+    margin: 0 auto;
+  }
+
+  .xmas-intro h2 {
+    font-family: var(--font-heading);
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    margin: 0 0 1rem;
+    color: var(--accent-charcoal);
+  }
+
+  .xmas-intro p {
+    line-height: 1.7;
+    color: #333;
+    margin: 0 0 1rem;
+  }
+
+  .xmas-link-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    list-style: none;
+    padding: 1.25rem 0 0;
+    margin: 0;
+  }
+
+  .xmas-link-row a {
+    color: var(--primary-color);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .xmas-link-row a:hover {
+    text-decoration: underline;
+  }
+
+  .xmas-expect {
+    padding: 4rem 1.5rem;
+    background: #fff;
+  }
+
+  .section-title {
+    text-align: center;
+    font-family: var(--font-heading);
+    font-size: clamp(1.75rem, 4vw, 2.25rem);
+    margin: 0 0 2rem;
+    color: var(--accent-charcoal);
+  }
+
+  .section-sub {
+    text-align: center;
+    color: #555;
+    margin: -1rem 0 1.5rem;
+  }
+
+  .xmas-expect-grid {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem;
+  }
+
+  .xmas-card {
+    background: linear-gradient(160deg, #0f2d1c, #1a1a1a);
+    color: #eee;
+    padding: 1.5rem;
+    border-radius: 10px;
+    border: 1px solid rgba(212, 175, 55, 0.25);
+  }
+
+  .xmas-card h3 {
+    font-family: var(--font-heading);
+    color: var(--xmas-gold);
+    margin: 0 0 0.75rem;
+    font-size: 1.35rem;
+  }
+
+  .xmas-card p {
+    margin: 0;
+    line-height: 1.6;
+    font-size: 0.95rem;
+  }
+
+  .xmas-lights {
+    padding: 4rem 1.5rem;
+    background: #0a0a0a;
+    color: #fff;
+  }
+
+  .xmas-lights .section-title {
+    color: #fff;
+  }
+
+  .xmas-lights .section-sub {
+    color: #aaa;
+  }
+
+  .lights-stage {
+    max-width: 560px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .lights-btn {
+    margin-bottom: 1rem;
+    padding: 0.5rem 1.25rem;
+    border-radius: 999px;
+    border: 1px solid var(--xmas-gold);
+    background: rgba(212, 175, 55, 0.15);
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .lights-picture {
+    display: block;
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    aspect-ratio: 3 / 2;
+    background: #000;
+  }
+
+  .lights-img {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.45s ease;
+    pointer-events: none;
+  }
+
+  .lights-img.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .lights-lightbox-trigger {
+    width: 100%;
+    height: 100%;
+  }
+
+  .lights-img :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .xmas-photo-op {
+    padding: 4rem 1.5rem;
+    background: var(--bg-warm);
+  }
+
+  .photo-op-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    align-items: center;
+  }
+
+  .photo-op-text h2 {
+    font-family: var(--font-heading);
+    font-size: 2rem;
+    margin: 0 0 1rem;
+  }
+
+  .photo-op-img-wrap {
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+  }
+
+  .photo-op-img-wrap .christmas-lightbox-trigger,
+  .photo-op-img-wrap :global(img) {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .xmas-gallery {
+    padding: 4rem 1.5rem 5rem;
+    background: #fff;
+  }
+
+  .gallery-grid {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+  }
+
+  .gallery-item {
+    margin: 0;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #f3f3f3;
+  }
+
+  .gallery-item .christmas-lightbox-trigger {
+    width: 100%;
+  }
+
+  .gallery-item :global(img) {
+    width: 100%;
+    height: auto;
+    display: block;
+    vertical-align: middle;
+  }
+
+  .gallery-grinch :global(img) {
+    object-fit: cover;
+    aspect-ratio: 3 / 2;
+  }
+
+  .xmas-faq {
+    padding: 4rem 1.5rem 5rem;
+    background: linear-gradient(180deg, #f8f8f8, #fff);
+  }
+
+  .faq-list {
+    display: block;
+    max-width: 760px;
+    margin: 0 auto 2.5rem;
+  }
+
+  .faq-item {
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 0 1rem;
+    margin-bottom: 0.75rem;
+    background: #fff;
+  }
+
+  .faq-item summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding: 1rem 0.25rem;
+    list-style: none;
+  }
+
+  .faq-item summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-item p {
+    margin: 0 0 1rem;
+    line-height: 1.65;
+    color: #444;
+  }
+
+  .xmas-visit {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 1.5rem;
+    border-radius: 10px;
+    background: var(--accent-charcoal);
+    color: #eee;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+  }
+
+  .xmas-visit h3 {
+    font-family: var(--font-heading);
+    color: var(--secondary-color);
+    margin: 0 0 0.5rem;
+    width: 100%;
+  }
+
+  .xmas-visit p {
+    margin: 0;
+  }
+
+  .xmas-visit a {
+    color: #fff;
+  }
+
+  @media (max-width: 900px) {
+    .xmas-expect-grid,
+    .photo-op-inner {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

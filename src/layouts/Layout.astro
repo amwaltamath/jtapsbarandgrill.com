@@ -4,6 +4,8 @@ import { ORDER_ONLINE_URL } from '../lib/orderLink';
 import RewardsModal from '../components/RewardsModal.astro';
 import { SITE_ORIGIN, DEFAULT_OG_IMAGE_PATH, absoluteUrl, canonicalUrl } from '../lib/site.mjs';
 import imageVariants from '../data/image-variants.json';
+import Snowfall from '../components/Snowfall.astro';
+import { isSnowAllowedPath, isSnowSeasonActive } from '../lib/seasonal.mjs';
 import '../styles/global.css';
 import '../styles/rewards-modal.css';
 
@@ -37,6 +39,8 @@ const {
 } = Astro.props;
 
 const pageUrl = canonicalUrl(Astro.url.pathname);
+const showSnowfall =
+  isSnowSeasonActive() && isSnowAllowedPath(Astro.url.pathname);
 const ogImageUrl = absoluteUrl(ogImage);
 const ogMeta = (imageVariants as Record<string, ImageMeta>)[ogImage.split('?')[0]];
 const restaurantSchema = {
@@ -151,6 +155,7 @@ const restaurantSchema = {
     </script>
   </head>
   <body>
+    {showSnowfall && <Snowfall />}
     <header>
       <Navigation client:load />
     </header>

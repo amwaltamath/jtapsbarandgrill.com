@@ -1,0 +1,132 @@
+---
+import OptimizedImage from './OptimizedImage.astro';
+---
+
+<section class="christmas-promo" aria-labelledby="christmas-promo-heading">
+  <div class="christmas-promo-inner reveal-on-scroll">
+    <div class="christmas-promo-media">
+      <OptimizedImage
+        src="/images/christmas/jtaps-christmas-bar-cincinnati-main-banner-1600.webp"
+        alt="JTAPS Happy Holidays Christmas bar with candy-cane cocktail, jello shots, and sleigh decor in Cincinnati"
+        width={960}
+        height={640}
+        loading="lazy"
+        sizes="(max-width: 768px) 100vw, 480px"
+        class="christmas-promo-img"
+      />
+    </div>
+    <div class="christmas-promo-copy">
+      <p class="christmas-promo-tag">HOLIDAY SEASON</p>
+      <h2 id="christmas-promo-heading">Cincinnati's Christmas Bar Is Open at J Taps</h2>
+      <p>
+        Snowflake lights, Santa-hat bar stools, a Grinch photo op, holiday cocktails, and your favorite
+        wings on game day — all under one festive roof on the West Side.
+      </p>
+      <div class="christmas-promo-actions">
+        <a href="/christmas-bar-cincinnati" class="christmas-promo-btn primary">Explore the Christmas Bar</a>
+        <a href="/specials" class="christmas-promo-btn secondary">Weekly Specials</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .christmas-promo {
+    padding: 4rem 1.5rem;
+    background: linear-gradient(135deg, #0d2818 0%, #1a0a0a 45%, var(--accent-charcoal) 100%);
+    border-top: 3px solid var(--secondary-color);
+    border-bottom: 3px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .christmas-promo-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1.05fr;
+    gap: 2.5rem;
+    align-items: center;
+  }
+
+  .christmas-promo-media {
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+    border: 2px solid rgba(212, 175, 55, 0.35);
+  }
+
+  .christmas-promo-media :global(img) {
+    width: 100%;
+    height: auto;
+    display: block;
+    object-fit: cover;
+    aspect-ratio: 3 / 2;
+    object-position: 68% center;
+  }
+
+  .christmas-promo-tag {
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    color: #7dcea0;
+    font-weight: 700;
+    margin: 0 0 0.5rem;
+  }
+
+  .christmas-promo-copy h2 {
+    font-family: var(--font-heading);
+    font-size: clamp(1.75rem, 4vw, 2.35rem);
+    color: #fff;
+    margin: 0 0 1rem;
+    line-height: 1.15;
+  }
+
+  .christmas-promo-copy p {
+    color: #d5d5d5;
+    line-height: 1.65;
+    margin: 0 0 1.5rem;
+  }
+
+  .christmas-promo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .christmas-promo-btn {
+    display: inline-block;
+    padding: 0.85rem 1.35rem;
+    border-radius: 6px;
+    font-weight: 600;
+    text-decoration: none;
+    font-size: 0.95rem;
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+
+  .christmas-promo-btn.primary {
+    background: var(--secondary-color);
+    color: #111;
+  }
+
+  .christmas-promo-btn.primary:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.05);
+  }
+
+  .christmas-promo-btn.secondary {
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #fff;
+  }
+
+  .christmas-promo-btn.secondary:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  @media (max-width: 900px) {
+    .christmas-promo-inner {
+      grid-template-columns: 1fr;
+    }
+
+    .christmas-promo-media {
+      order: -1;
+    }
+  }
+</style>
