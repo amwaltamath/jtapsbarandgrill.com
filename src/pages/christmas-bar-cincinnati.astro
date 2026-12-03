@@ -6,9 +6,14 @@ import { SITE_ORIGIN } from '../lib/site.mjs';
 const title = "Cincinnati Christmas Bar | J Taps Bar and Grill";
 const description =
   "Looking for a Christmas bar in Cincinnati? J Taps on Glenway Ave brings holiday lights, photo ops, cocktails, beer on tap, and game day—West Side's festive sports bar.";
-const ogImage = "/images/christmas/jtaps-christmas-bar-cincinnati-og-1200x630.webp";
+const ogImage = "/images/christmas/jtaps-christmas-bar-cincinnati-main-banner-og-1200x630.webp";
+const heroImage = "/images/christmas/jtaps-christmas-bar-cincinnati-main-banner-1600.webp";
 
 const gallery = [
+  {
+    src: "/images/christmas/jtaps-christmas-bar-cincinnati-happy-holidays-1600.webp",
+    alt: "Happy Holidays mural with candy-cane cocktail and festive treats at JTAPS Christmas bar Cincinnati",
+  },
   {
     src: "/images/christmas/jtaps-christmas-bar-cincinnati-santa-hat-stools-1600.webp",
     alt: "Bar stools at JTAPS with red Santa hats on the backs and teal under-bar lighting",
@@ -55,7 +60,7 @@ const gallery = [
 const faqs = [
   {
     q: "Where is the best Christmas bar in Cincinnati?",
-    a: `JTAPS Bar and Grill at 6441 Glenway Ave transforms into a full holiday bar each winter—snowflake lights, festive garland, photo ops, and the same game-day energy on 50+ TVs. Many locals call it their go-to Christmas bar and holiday pop-up on Cincinnati's West Side.`,
+    a: `JTAPS Bar and Grill at 6441 Glenway Ave transforms into a full holiday bar each winter—snowflake lights, festive garland, photo ops, and the same game-day energy on 50+ HD TVs. Many locals call it their go-to Christmas bar on Cincinnati's West Side.`,
   },
   {
     q: "Is J Taps family friendly?",
@@ -81,7 +86,7 @@ const barSchema = {
   "@id": `${SITE_ORIGIN}/christmas-bar-cincinnati#bar`,
   name: "JTAPS Bar and Grill",
   url: `${SITE_ORIGIN}/christmas-bar-cincinnati`,
-  image: `${SITE_ORIGIN}/images/christmas/jtaps-christmas-bar-cincinnati-og-1200x630.webp`,
+  image: `${SITE_ORIGIN}/images/christmas/jtaps-christmas-bar-cincinnati-main-banner-og-1200x630.webp`,
   telephone: "(513) 574-9777",
   priceRange: "$$",
   address: {
@@ -153,8 +158,8 @@ const barSchema = {
     <section class="xmas-hero">
       <div class="xmas-hero-media">
         <OptimizedImage
-          src="/images/christmas/jtaps-christmas-bar-cincinnati-happy-holidays-1600.webp"
-          alt="Happy Holidays mural with festive cocktails at JTAPS Christmas bar Cincinnati"
+          src={heroImage}
+          alt="JTAPS Sports Bar and Grill Happy Holidays mural with candy-cane cocktail and festive drinks at the Christmas bar in Cincinnati"
           width={1200}
           height={800}
           loading="eager"
@@ -164,7 +169,7 @@ const barSchema = {
         <div class="xmas-hero-overlay" />
       </div>
       <div class="xmas-hero-content">
-        <span class="xmas-badge">Holiday pop-up bar · Glenway Ave</span>
+        <span class="xmas-badge">Christmas Bar · Glenway Ave</span>
         <h1>Cincinnati&apos;s Christmas Bar at J Taps</h1>
         <p class="xmas-hero-lead">
           The West Side sports bar you already love—dressed up for the season. Snowflake lights, Santa-hat stools,
@@ -186,7 +191,7 @@ const barSchema = {
           same wings, gyros, and tap list you expect from a neighborhood <strong>holiday bar</strong>.
         </p>
         <p>
-          Whether you want a cozy <strong>Christmas pop-up bar</strong> vibe for photos or a full sports watch party
+          Whether you want a cozy <strong>holiday bar</strong> vibe for photos or a full sports watch party
           under twinkle lights, this is the season to pull up a stool on Glenway Ave.
         </p>
         <ul class="xmas-link-row">
@@ -336,17 +341,27 @@ const barSchema = {
     inset: 0;
   }
 
+  .xmas-hero-media :global(.optimized-image),
+  .xmas-hero-media :global(picture) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
   .xmas-hero-media :global(.xmas-hero-img),
   .xmas-hero-media :global(img) {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: 68% 42%;
   }
 
   .xmas-hero-overlay {
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 12%, rgba(0, 0, 0, 0.35) 55%, rgba(0, 0, 0, 0.25));
+    background:
+      linear-gradient(105deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.55) 38%, rgba(0, 0, 0, 0.72) 58%, rgba(0, 0, 0, 0.35) 100%),
+      linear-gradient(to top, rgba(0, 0, 0, 0.9) 8%, rgba(0, 0, 0, 0.45) 48%, rgba(0, 0, 0, 0.15) 100%);
   }
 
   .xmas-hero-content {
@@ -356,6 +371,41 @@ const barSchema = {
     margin: 0 auto;
     padding: 3rem 1.5rem 3.5rem;
     width: 100%;
+  }
+
+  @media (min-width: 768px) {
+    .xmas-hero-content {
+      margin-left: auto;
+      margin-right: 0;
+      max-width: min(560px, 52vw);
+      padding-right: clamp(1.5rem, 4vw, 3rem);
+    }
+
+    .xmas-hero h1 {
+      max-width: none;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .xmas-hero-media :global(img) {
+      object-position: 62% 38%;
+    }
+
+    .xmas-hero-overlay {
+      background:
+        linear-gradient(100deg, transparent 0%, rgba(0, 0, 0, 0.35) 42%, rgba(0, 0, 0, 0.82) 72%),
+        linear-gradient(to top, rgba(0, 0, 0, 0.94) 12%, rgba(0, 0, 0, 0.55) 55%, rgba(0, 0, 0, 0.2));
+    }
+
+    .xmas-hero-content {
+      margin-left: auto;
+      max-width: 92%;
+      text-align: right;
+    }
+
+    .xmas-hero-cta {
+      justify-content: flex-end;
+    }
   }
 
   .xmas-badge {

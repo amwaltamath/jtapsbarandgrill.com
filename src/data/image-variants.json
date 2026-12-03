@@ -2079,5 +2079,26 @@
     "width": 1200,
     "height": 630,
     "srcset": []
+  },
+  "/images/christmas/jtaps-christmas-bar-cincinnati-main-banner-1600.webp": {
+    "width": 1600,
+    "height": 1067,
+    "srcset": [
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-main-banner-800.webp",
+        "w": 800,
+        "bytes": 0
+      },
+      {
+        "src": "/images/christmas/jtaps-christmas-bar-cincinnati-main-banner-1600.webp",
+        "w": 1600,
+        "bytes": 0
+      }
+    ]
+  },
+  "/images/christmas/jtaps-christmas-bar-cincinnati-main-banner-og-1200x630.webp": {
+    "width": 1200,
+    "height": 630,
+    "srcset": []
   }
 }

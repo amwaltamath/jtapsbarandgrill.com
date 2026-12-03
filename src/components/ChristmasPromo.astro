@@ -6,12 +6,13 @@ import OptimizedImage from './OptimizedImage.astro';
   <div class="christmas-promo-inner reveal-on-scroll">
     <div class="christmas-promo-media">
       <OptimizedImage
-        src="/images/christmas/jtaps-christmas-bar-cincinnati-bar-interior-1600.webp"
-        alt="JTAPS Bar and Grill interior decorated for Christmas with festive lights and garland in Cincinnati"
+        src="/images/christmas/jtaps-christmas-bar-cincinnati-main-banner-1600.webp"
+        alt="JTAPS Happy Holidays Christmas bar with candy-cane cocktail, jello shots, and sleigh decor in Cincinnati"
         width={960}
         height={640}
         loading="lazy"
         sizes="(max-width: 768px) 100vw, 480px"
+        class="christmas-promo-img"
       />
     </div>
     <div class="christmas-promo-copy">
@@ -57,6 +58,9 @@ import OptimizedImage from './OptimizedImage.astro';
     width: 100%;
     height: auto;
     display: block;
+    object-fit: cover;
+    aspect-ratio: 3 / 2;
+    object-position: 68% center;
   }
 
   .christmas-promo-tag {
