@@ -24,6 +24,11 @@ body {
   font-family: var(--font-body);
   line-height: 1.6;
   color: var(--text-dark);
+  overflow-x: clip;
+}
+
+main {
+  overflow-x: clip;
 }
 
 header {
@@ -474,9 +479,16 @@ footer {
   text-decoration: underline;
 }
 
-/* Let responsive <picture> wrappers inherit the layout of the img they contain. */
+/* Responsive images: picture must constrain width for grid/flex parents. */
 picture.optimized-image {
-  display: contents;
+  display: block;
+  max-width: 100%;
+}
+
+picture.optimized-image img,
+main img {
+  max-width: 100%;
+  height: auto;
 }
 
 @media (max-width: 480px) {

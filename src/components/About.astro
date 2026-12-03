@@ -44,20 +44,23 @@ import OptimizedImage from './OptimizedImage.astro';
     max-width: 1100px;
     margin: 0 auto;
     display: grid;
-    grid-template-columns: 1fr 1.2fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
     gap: 4rem;
     align-items: center;
   }
 
   .about-image {
     position: relative;
+    min-width: 0;
+    max-width: 100%;
   }
 
-  .about-image img {
+  .about-image :global(img) {
     width: 100%;
+    max-width: 100%;
     height: auto;
     border-radius: 14px;
-    box-shadow: 0 15px 45px rgba(0,0,0,0.15);
+    box-shadow: 0 15px 45px rgba(0,0,0, 0.15);
     display: block;
   }
 
@@ -74,6 +77,7 @@ import OptimizedImage from './OptimizedImage.astro';
 
   .about-content {
     text-align: left;
+    min-width: 0;
   }
 
   .about-tag {
