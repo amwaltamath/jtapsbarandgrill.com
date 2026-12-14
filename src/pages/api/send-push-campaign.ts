@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { supabaseAdmin } from "../../lib/supabase";
 import { isPushConfigured, sendPushNotification } from "../../lib/push";
+import { requireFullAdmin } from "../../lib/adminAuth";
 
 interface PushRequestBody {
   title: string;
@@ -15,35 +16,13 @@ interface PushSubscriptionRow {
   auth: string;
 }
 
-async function validateAdminAccess(authHeader?: string): Promise<boolean> {
-  if (!authHeader?.startsWith("Bearer ")) {
-    return false;
-  }
-
-  const token = authHeader.slice(7);
-  try {
-    const { data, error } = await supabaseAdmin.auth.getUser(token);
-    if (error || !data.user) return false;
-
-    const { data: adminRow } = await supabaseAdmin
-      .from("admin_users")
-      .select("id")
-      .eq("user_id", data.user.id)
-      .maybeSingle();
-
-    return Boolean(adminRow);
-  } catch {
-    return false;
-  }
-}
-
 export const POST: APIRoute = async ({ request }) => {
   const headers = { "Content-Type": "application/json" };
 
   try {
-    const isAdmin = await validateAdminAccess(request.headers.get("Authorization") ?? "");
-    if (!isAdmin) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers });
+    const admin = await requireFullAdmin(request);
+    if ('error' in admin) {
+      return new Response(JSON.stringify({ error: admin.error }), { status: admin.status, headers });
     }
 
     if (!isPushConfigured()) {

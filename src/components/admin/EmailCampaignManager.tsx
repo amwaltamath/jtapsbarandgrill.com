@@ -12,8 +12,25 @@ interface Campaign {
   id: number;
   subject: string;
   sent_count: number;
+  failed_count?: number | null;
+  skipped_count?: number | null;
+  total_recipients?: number | null;
+  status?: string | null;
   created_at: string;
   sent_at: string | null;
+}
+
+interface SendProgress {
+  campaignId: number;
+  status: string;
+  sent: number;
+  failed: number;
+  skipped: number;
+  remaining: number;
+  total: number;
+  locked: boolean;
+  done: boolean;
+  queueComplete: boolean;
 }
 
 export default function EmailCampaignManager() {
@@ -28,6 +45,7 @@ export default function EmailCampaignManager() {
   const [success, setSuccess] = useState('');
   const [selectedSubscribers, setSelectedSubscribers] = useState<number[]>([]);
   const [testEmail, setTestEmail] = useState('');
+  const [ctaUrl, setCtaUrl] = useState('');
   const [importedCount, setImportedCount] = useState(0);
   const [duplicateCount, setDuplicateCount] = useState(0);
   
@@ -148,9 +166,11 @@ export default function EmailCampaignManager() {
           'Authorization': `Bearer ${session.access_token}`
         },
         body: JSON.stringify({
-          subject: `[TEST] ${formData.subject}`,
+          action: 'test',
+          subject: formData.subject,
           message: formData.message,
-          subscribers: [{ email: testEmail, name: 'Test Recipient' }]
+          testEmail,
+          ctaUrl
         })
       });
 
@@ -329,12 +349,26 @@ export default function EmailCampaignManager() {
       const csvDuplicates = records.length - uniqueRecords.length;
       console.log(`Found ${csvDuplicates} duplicates within CSV file`);
 
-      // Get existing emails to check for database duplicates
-      const { data: existingSubscribers } = await supabase
-        .from('newsletter_subscribers')
-        .select('email');
-
-      const existingEmails = new Set(existingSubscribers?.map(s => s.email.toLowerCase()) || []);
+      // Page past Supabase's default 1000-row cap, and never update an existing row's opt-in flags.
+      const PAGE_SIZE = 1000;
+      const existingEmails = new Set<string>();
+      let from = 0;
+      let hasMore = true;
+      while (hasMore) {
+        const { data: existingPage, error: existingError } = await supabase
+          .from('newsletter_subscribers')
+          .select('email')
+          .not('email', 'is', null)
+          .order('id', { ascending: true })
+          .range(from, from + PAGE_SIZE - 1);
+        if (existingError) throw new Error(existingError.message);
+        const page = existingPage ?? [];
+        for (const row of page) {
+          if (row.email) existingEmails.add(row.email.toLowerCase());
+        }
+        if (page.length < PAGE_SIZE) hasMore = false;
+        else from += PAGE_SIZE;
+      }
 
       // Filter out database duplicates
       const newRecords = uniqueRecords.filter(r => !existingEmails.has(r.email.toLowerCase()));
@@ -372,9 +406,11 @@ export default function EmailCampaignManager() {
                 email: r.email.toLowerCase(),
                 name: r.name || null,
                 email_opt_in: true,
-                sms_opt_in: false
+                email_consent_at: new Date().toISOString(),
+                email_consent_source: 'admin_csv_import',
+                email_consent_text_version: 'admin-import-2026-12-14'
               })),
-              { onConflict: 'email', ignoreDuplicates: false }
+              { onConflict: 'email', ignoreDuplicates: true }
             );
 
           if (upsertError) {
@@ -427,6 +463,69 @@ export default function EmailCampaignManager() {
     }
   };
 
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  const progressLabel = (progress: SendProgress) => {
+    if (!progress.queueComplete && progress.total === 0) return 'Building the send list…';
+    return `Sending… ${progress.sent} sent, ${progress.failed} failed, ${progress.remaining} remaining of ${progress.total}.`;
+  };
+
+  const authorizedPost = async (token: string, payload: Record<string, unknown>) => {
+    const response = await fetch('/api/send-promotional-email', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Email send failed');
+    return result as SendProgress & { error?: string };
+  };
+
+  const watchCampaign = async (campaignId: number, token: string) => {
+    let unlockedPolls = 0;
+    for (let i = 0; i < 400; i++) {
+      const status = await authorizedPost(token, { action: 'status', campaignId });
+      setSuccess(progressLabel(status));
+      if (status.done || status.status === 'completed') return status;
+      if (status.status === 'paused') {
+        throw new Error('Resend hit its sending quota. Use Resume on this campaign after the limit resets.');
+      }
+      if (status.status === 'sending' && !status.locked) {
+        unlockedPolls += 1;
+        if (unlockedPolls >= 2) {
+          await authorizedPost(token, { action: 'continue', campaignId });
+          unlockedPolls = 0;
+        }
+      } else {
+        unlockedPolls = 0;
+      }
+      await sleep(2000);
+    }
+    throw new Error('The send is still running. Use Resume if it has not finished.');
+  };
+
+  const handleResume = async (campaignId: number) => {
+    setError('');
+    setSuccess('');
+    setLoading(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error('Not authenticated. Please login again.');
+      await authorizedPost(session.access_token, { action: 'continue', campaignId });
+      const finalProgress = await watchCampaign(campaignId, session.access_token);
+      setSuccess(`Campaign finished. ${finalProgress.sent} sent, ${finalProgress.failed} failed, ${finalProgress.remaining} remaining.`);
+      fetchCampaigns();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to resume campaign');
+      fetchCampaigns();
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSendCampaign = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -458,10 +557,6 @@ export default function EmailCampaignManager() {
     }
 
     try {
-      // Get selected subscriber details
-      const selectedData = subscribers.filter(s => selectedSubscribers.includes(s.id));
-
-      // Get session for auth header
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
         setError('Not authenticated. Please login again.');
@@ -469,36 +564,28 @@ export default function EmailCampaignManager() {
         return;
       }
 
-      const response = await fetch('/api/send-promotional-email', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.access_token}`
-        },
-        body: JSON.stringify({
-          subject: formData.subject,
-          message: formData.message,
-          subscribers: selectedData
-        })
+      const sendAll = selectedSubscribers.length === subscribers.length;
+      const started = await authorizedPost(session.access_token, {
+        action: 'start',
+        clientKey: crypto.randomUUID(),
+        subject: formData.subject,
+        message: formData.message,
+        ctaUrl,
+        sendAll,
+        subscriberIds: sendAll ? undefined : selectedSubscribers,
       });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Failed to send campaign');
-      }
-
-      const failNote =
-        result.failed > 0
-          ? ` Failed: ${result.failed}${result.failedEmails?.length ? ` (${result.failedEmails.join(', ')})` : ''}.`
-          : '';
-      setSuccess(`Campaign send finished. ${result.sent} accepted by Resend.${failNote}`);
+      if (!started.campaignId) throw new Error('The send did not start');
+      const finalProgress = await watchCampaign(started.campaignId, session.access_token);
+      setSuccess(`Campaign finished. ${finalProgress.sent} sent, ${finalProgress.failed} failed, ${finalProgress.remaining} remaining.`);
       setFormData({ subject: '', message: '' });
+      setCtaUrl('');
       setSelectedSubscribers([]);
       setShowForm(false);
       fetchCampaigns();
     } catch (err) {
+      setSuccess('');
       setError(err instanceof Error ? err.message : 'Failed to send campaign');
+      fetchCampaigns();
     } finally {
       setLoading(false);
     }
@@ -610,6 +697,19 @@ contact@business.com,`}</code></pre>
             </div>
 
             <div className="form-group">
+              <label htmlFor="ctaUrl">Visit Our Website button link</label>
+              <input
+                id="ctaUrl"
+                type="url"
+                placeholder="https://jtapsbarandgrill.com"
+                value={ctaUrl}
+                onChange={(e) => setCtaUrl(e.target.value)}
+                className="form-input"
+              />
+              <small>Leave blank to use the homepage.</small>
+            </div>
+
+            <div className="form-group">
               <label htmlFor="message">Email Message *</label>
               <textarea
                 id="message"
@@ -669,7 +769,7 @@ contact@business.com,`}</code></pre>
                 disabled={loading || selectedSubscribers.length === 0}
                 className="primary-button"
               >
-                {loading ? 'Sending...' : 'Send Campaign'}
+                {loading ? 'Sending… you can leave this open' : 'Send Campaign'}
               </button>
               <button
                 type="button"
@@ -698,20 +798,43 @@ contact@business.com,`}</code></pre>
               <thead>
                 <tr>
                   <th>Subject</th>
-                  <th>Sent Count</th>
-                  <th>Created</th>
                   <th>Sent</th>
+                  <th>Failed</th>
+                  <th>Remaining</th>
+                  <th>Status</th>
+                  <th>Date</th>
                 </tr>
               </thead>
               <tbody>
-                {campaigns.map(campaign => (
-                  <tr key={campaign.id}>
-                    <td>{campaign.subject}</td>
-                    <td>{campaign.sent_count}</td>
-                    <td>{new Date(campaign.created_at).toLocaleDateString()}</td>
-                    <td>{campaign.sent_at ? new Date(campaign.sent_at).toLocaleDateString() : 'Pending'}</td>
-                  </tr>
-                ))}
+                {campaigns.map(campaign => {
+                    const sent = campaign.sent_count ?? 0;
+                    const failed = campaign.failed_count ?? 0;
+                    const skipped = campaign.skipped_count ?? 0;
+                    const total = campaign.total_recipients ?? 0;
+                    const remaining = campaign.status
+                      ? Math.max(0, total - sent - failed - skipped)
+                      : null;
+                    return (
+                    <tr key={campaign.id}>
+                      <td>{campaign.subject}</td>
+                      <td>{sent}</td>
+                      <td>{campaign.failed_count ?? '—'}</td>
+                      <td>{remaining === null ? '—' : remaining}</td>
+                      <td>
+                        {campaign.status || 'sent'}
+                        {(campaign.status === 'sending' || campaign.status === 'paused') && (
+                          <>
+                            {' '}
+                            <button type="button" className="secondary-button" onClick={() => handleResume(campaign.id)} disabled={loading}>
+                              Resume
+                            </button>
+                          </>
+                        )}
+                      </td>
+                      <td>{campaign.sent_at ? new Date(campaign.sent_at).toLocaleDateString() : 'Pending'}</td>
+                    </tr>
+                    );
+                  })}
               </tbody>
             </table>
           </div>

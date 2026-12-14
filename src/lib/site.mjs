@@ -18,6 +18,8 @@ export const SITEMAP_EXCLUDED_PATHS = [
   '/bengals-brunch',
   '/elder-princeton-regional-final',
   '/404',
+  '/unsubscribe',
+  '/preferences',
 ];
 
 export function canonicalUrl(pathname) {

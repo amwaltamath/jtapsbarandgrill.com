@@ -1,0 +1,90 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { loadSubscriberByToken } from '../lib/marketingSubscriber';
+
+const token = Astro.url.searchParams.get('token') || '';
+const saved = Astro.url.searchParams.get('saved') === '1';
+const error = Astro.url.searchParams.get('error');
+const lookup = token ? await loadSubscriberByToken(token) : { ok: false as const, reason: 'missing' as const };
+const errorText: Record<string, string> = {
+  invalid: 'That preferences link is invalid. Open the link from a recent JTAPS email.',
+  phone: 'Add a valid mobile number before turning texts on.',
+  'phone-taken': 'That mobile number is already on another subscription.',
+  save: 'We could not save those preferences. Please try again.',
+};
+---
+
+<Layout
+  title="Email Preferences | JTAPS Bar and Grill"
+  description="Update JTAPS email and text message preferences."
+  noindex={true}
+  showNewsletter={false}
+  showRewardsModal={false}
+>
+  <section class="pref-page">
+    <h1>Email preferences</h1>
+    {!lookup.ok ? (
+      <p>{errorText[error || ''] || 'Open the Email Preferences link in a JTAPS email. Each link is unique to that address.'}</p>
+    ) : (
+      <>
+        <p>Choices for <strong>{lookup.subscriber.email}</strong>.</p>
+        {saved && <p class="pref-ok">Saved.</p>}
+        {error && errorText[error] && <p class="pref-err">{errorText[error]}</p>}
+        <form method="post" action="/api/preferences">
+          <input type="hidden" name="token" value={token} />
+          <label>
+            <input type="checkbox" name="emailOptIn" checked={lookup.subscriber.email_opt_in !== false} />
+            Email me promotions from JTAPS Bar and Grill.
+          </label>
+          <label>
+            <input type="checkbox" name="smsOptIn" checked={lookup.subscriber.sms_opt_in === true} />
+            Text me promotions. Message and data rates may apply. Reply STOP to opt out.
+          </label>
+          <label class="pref-phone">
+            Mobile number
+            <input type="tel" name="phone" value={lookup.subscriber.phone || ''} autocomplete="tel" />
+          </label>
+          <button type="submit">Save preferences</button>
+        </form>
+      </>
+    )}
+  </section>
+</Layout>
+
+<style>
+  .pref-page {
+    max-width: 36rem;
+    margin: 0 auto;
+    padding: 6rem 1.5rem 4rem;
+    color: #fff;
+  }
+  .pref-page h1 {
+    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-size: 3rem;
+    letter-spacing: 0.04em;
+  }
+  .pref-page p, .pref-page label { line-height: 1.5; color: rgba(255,255,255,0.88); }
+  .pref-page form { display: flex; flex-direction: column; gap: 1rem; margin-top: 1.25rem; }
+  .pref-page label { display: flex; gap: 0.75rem; align-items: flex-start; }
+  .pref-phone { flex-direction: column; }
+  .pref-page input[type="tel"] {
+    margin-top: 0.35rem;
+    padding: 0.75rem 1rem;
+    border-radius: 999px;
+    border: 2px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+  }
+  .pref-page button {
+    align-self: flex-start;
+    background: #E13622;
+    color: #fff;
+    border: 0;
+    border-radius: 999px;
+    padding: 0.85rem 1.4rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .pref-ok { color: #4ade80; }
+  .pref-err { color: #fb7185; }
+</style>

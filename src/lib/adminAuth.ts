@@ -48,3 +48,33 @@ export async function requireAdmin(request: Request) {
 
   return { user: authResult.user };
 }
+
+/** Campaign sends require role admin. beer_menu (and any other role) is rejected. A null role is treated as admin. */
+export async function requireFullAdmin(request: Request) {
+  const authResult = await getUserFromRequest(request);
+  if ('error' in authResult) {
+    return authResult;
+  }
+
+  const supabaseAdmin = getSupabaseAdmin();
+  if (!supabaseAdmin) {
+    return { error: 'Supabase not configured', status: 500 as const };
+  }
+
+  const { data: adminRow, error: adminError } = await supabaseAdmin
+    .from('admin_users')
+    .select('id, role')
+    .eq('user_id', authResult.user.id)
+    .maybeSingle();
+
+  if (adminError) {
+    return { error: 'Failed to verify admin access', status: 500 as const };
+  }
+
+  const role = adminRow?.role ?? null;
+  if (!adminRow || (role !== null && role !== 'admin')) {
+    return { error: 'Full admin access is required', status: 403 as const };
+  }
+
+  return { user: authResult.user, role: role || 'admin' };
+}
