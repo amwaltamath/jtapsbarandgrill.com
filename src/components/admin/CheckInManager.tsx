@@ -48,6 +48,7 @@ export default function CheckInManager() {
     avgCheckinsPerCustomer: 0
   });
   const [loading, setLoading] = useState(true);
+  const [unavailableMessage, setUnavailableMessage] = useState('');
   const [subView, setSubView] = useState<SubView>('overview');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortField, setSortField] = useState<SortField>('total_checkins');
@@ -63,14 +64,37 @@ export default function CheckInManager() {
     fetchData();
   }, []);
 
+  const isSchemaMissing = (error: { code?: string; message?: string; details?: string } | null) => {
+    if (!error) return false;
+    const blob = `${error.code || ''} ${error.message || ''} ${error.details || ''}`.toLowerCase();
+    return (
+      error.code === 'PGRST205' ||
+      error.code === 'PGRST204' ||
+      error.code === '42P01' ||
+      error.code === '42703' ||
+      blob.includes('does not exist') ||
+      blob.includes('schema cache') ||
+      blob.includes('could not find')
+    );
+  };
+
   const fetchData = async () => {
     setLoading(true);
+    setUnavailableMessage('');
     try {
-      await Promise.all([
+      const problems = await Promise.all([
         fetchRecentCheckins(),
         fetchSummary(),
         fetchAllCustomers()
       ]);
+      if (problems.some(Boolean)) {
+        setUnavailableMessage(
+          'Check-ins are not in the database yet. After the check-ins migration is applied, visits will show up here. Until then there is nothing to list.'
+        );
+      }
+    } catch (err) {
+      console.error('Check-in manager failed to load:', err);
+      setUnavailableMessage('Check-ins could not be loaded. Refresh the page to try again.');
     } finally {
       setLoading(false);
     }
@@ -83,23 +107,29 @@ export default function CheckInManager() {
       .order('checked_in_at', { ascending: false })
       .limit(100);
 
-    if (!error && data) {
-      const userIds = [...new Set(data.map(c => c.user_id))];
-      const { data: profiles } = await supabase
-        .from('customer_profiles')
-        .select('user_id, email, name')
-        .in('user_id', userIds);
+    if (error) return isSchemaMissing(error);
 
-      const profileMap = new Map(profiles?.map(p => [p.user_id, p]) || []);
-
-      const enriched = data.map(checkin => ({
-        ...checkin,
-        profile_email: profileMap.get(checkin.user_id)?.email || 'Unknown',
-        profile_name: profileMap.get(checkin.user_id)?.name || 'Unknown'
-      }));
-
-      setRecentCheckins(enriched);
+    const rows = data || [];
+    if (rows.length === 0) {
+      setRecentCheckins([]);
+      return false;
     }
+
+    const userIds = [...new Set(rows.map(c => c.user_id))];
+    const { data: profiles, error: profileError } = await supabase
+      .from('customer_profiles')
+      .select('user_id, email, name')
+      .in('user_id', userIds);
+
+    if (profileError && isSchemaMissing(profileError)) return true;
+
+    const profileMap = new Map(profiles?.map(p => [p.user_id, p]) || []);
+    setRecentCheckins(rows.map(checkin => ({
+      ...checkin,
+      profile_email: profileMap.get(checkin.user_id)?.email || 'Unknown',
+      profile_name: profileMap.get(checkin.user_id)?.name || 'Unknown'
+    })));
+    return false;
   };
 
   const fetchAllCustomers = async () => {
@@ -109,9 +139,9 @@ export default function CheckInManager() {
       .gt('total_checkins', 0)
       .order('total_checkins', { ascending: false });
 
-    if (!error && data) {
-      setAllCustomers(data);
-    }
+    if (error) return isSchemaMissing(error);
+    setAllCustomers(data || []);
+    return false;
   };
 
   const fetchSummary = async () => {
@@ -128,9 +158,13 @@ export default function CheckInManager() {
       supabase.from('customer_profiles').select('id', { count: 'exact', head: true }).gt('total_checkins', 0)
     ]);
 
+    const schemaMissing = [allRes.error, todayRes.error, weekRes.error, monthRes.error, customerCountRes.error]
+      .some((error) => isSchemaMissing(error));
+    if (schemaMissing) return true;
+
     const totalPoints = allRes.data?.reduce((sum, c) => sum + (c.points_awarded || 0), 0) || 0;
     const totalCheckins = allRes.data?.length || 0;
-    const customerCount = customerCountRes.count || 1;
+    const customerCount = customerCountRes.count || 0;
 
     setSummary({
       totalCheckins,
@@ -138,8 +172,9 @@ export default function CheckInManager() {
       weekCheckins: weekRes.count || 0,
       monthCheckins: monthRes.count || 0,
       totalPointsAwarded: totalPoints,
-      avgCheckinsPerCustomer: Math.round((totalCheckins / customerCount) * 10) / 10
+      avgCheckinsPerCustomer: customerCount > 0 ? Math.round((totalCheckins / customerCount) * 10) / 10 : 0
     });
+    return false;
   };
 
   const fetchCustomerHistory = async (customer: CustomerProfile) => {
@@ -288,6 +323,17 @@ export default function CheckInManager() {
 
       {loading ? (
         <p>Loading check-in data...</p>
+      ) : unavailableMessage ? (
+        <div className="info-box">
+          <h3>No check-ins yet</h3>
+          <p>{unavailableMessage}</p>
+          <ul>
+            <li>🏆 <strong>10 points</strong> per check-in</li>
+            <li>🔥 <strong>+5 bonus points</strong> for 3+ day streaks</li>
+            <li>📍 Location verification within a 0.3 mile radius</li>
+            <li>⏰ One check-in per customer per day</li>
+          </ul>
+        </div>
       ) : (
         <>
           {/* ===== OVERVIEW TAB ===== */}

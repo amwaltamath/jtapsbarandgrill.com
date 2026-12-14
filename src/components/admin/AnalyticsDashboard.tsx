@@ -47,12 +47,10 @@ export default function AnalyticsDashboard() {
 
   const fetchMetrics = async () => {
     try {
-      const today = new Date();
-
       const [games, specials, loyalty, promoCodes] = await Promise.all([
-        supabase.from('game_calendar').select('id', { count: 'exact' }).gt('game_date', today.toISOString()),
-        supabase.from('specials').select('id', { count: 'exact' }).eq('active', true),
-        supabase.from('loyalty_members').select('id', { count: 'exact' }),
+        supabase.from('game_calendar').select('id', { count: 'exact', head: true }).gte('game_date', new Date().toISOString()),
+        supabase.from('specials').select('id', { count: 'exact', head: true }).eq('active', true),
+        supabase.from('loyalty_members').select('id', { count: 'exact', head: true }),
         supabase.from('promo_codes').select('uses_count')
       ]);
 
@@ -169,7 +167,7 @@ export default function AnalyticsDashboard() {
           <div className="ga4-error">
             <strong>⚠️ {ga4Error}</strong>
             {ga4Error.includes('not configured') && (
-              <p>Add <code>GA4_PROPERTY_ID</code> to your environment variables and ensure the service account has <em>Viewer</em> access in Google Analytics.</p>
+              <p>Set <code>GA_CLIENT_EMAIL</code> and <code>GA_PRIVATE_KEY</code> (a PEM or base64 PEM) and give that service account <em>Viewer</em> access in Google Analytics. <code>GA4_PROPERTY_ID</code> defaults to 361386298 when it is unset.</p>
             )}
           </div>
         )}

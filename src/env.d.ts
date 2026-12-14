@@ -20,6 +20,14 @@ interface ImportMetaEnv {
   readonly TWILIO_ACCOUNT_SID?: string;
   readonly TWILIO_AUTH_TOKEN?: string;
   readonly TWILIO_PHONE_NUMBER?: string;
+  /** GA4 property. Defaults to 361386298 (J Taps) when unset. */
+  readonly GA4_PROPERTY_ID?: string;
+  /** Analytics reader. GA_CLIENT_EMAIL is the name already set on Vercel. */
+  readonly GA_CLIENT_EMAIL?: string;
+  /** PEM or base64 PEM. GA_PRIVATE_KEY is the name already set on Vercel. */
+  readonly GA_PRIVATE_KEY?: string;
+  readonly GOOGLE_SERVICE_ACCOUNT_EMAIL?: string;
+  readonly GOOGLE_SERVICE_ACCOUNT_KEY_BASE64?: string;
 }
 
 interface ImportMeta {
