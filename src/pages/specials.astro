@@ -3,6 +3,9 @@ import Layout from "../layouts/Layout.astro";
 import WeeklySpecials from "../components/WeeklySpecials.astro";
 import "../styles/weekly-specials.css";
 import { happyHour } from "../data/weeklySpecials";
+import { loadPublicSpecials, specialsJsonLd } from "../lib/publicContent";
+
+const specialsContent = await loadPublicSpecials();
 
 const title = "Weekly Specials & Happy Hour | JTAPS Bar & Grill Cincinnati";
 const description =
@@ -16,6 +19,7 @@ const ogImage = "/images/Cincinnati Wings.jpg";
   ogImage={ogImage}
   keywords="jtaps happy hour, wing night cincinnati, karaoke tuesday, music bingo cincinnati, who dey day, sports bar specials glenway"
 >
+  <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(specialsJsonLd(specialsContent.cards))} />
   <div class="specials-page">
     <section class="specials-page__hero">
       <h1>Weekly Specials</h1>
@@ -25,7 +29,7 @@ const ogImage = "/images/Cincinnati Wings.jpg";
     </section>
 
     <div class="specials-page__body">
-      <WeeklySpecials showPageLink={false} />
+      <WeeklySpecials showPageLink={false} cards={specialsContent.cards} source={specialsContent.source} />
     </div>
   </div>
 </Layout>

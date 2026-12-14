@@ -15,21 +15,29 @@ interface Special {
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
+const emptyForm = {
+  title: '',
+  description: '',
+  discount_type: 'percentage',
+  discount_amount: 0,
+  start_time: '17:00',
+  end_time: '22:00',
+  days_of_week: ['Friday', 'Saturday'],
+  active: true
+};
+
+function timeInputValue(value: string | null | undefined): string {
+  if (!value) return '';
+  return value.slice(0, 5);
+}
+
 export default function SpecialsManager() {
   const [specials, setSpecials] = useState<Special[]>([]);
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    discount_type: 'percentage',
-    discount_amount: 0,
-    start_time: '17:00',
-    end_time: '22:00',
-    days_of_week: ['Friday', 'Saturday'],
-    active: true
-  });
+  const [formData, setFormData] = useState(emptyForm);
 
   useEffect(() => {
     fetchSpecials();
@@ -46,39 +54,67 @@ export default function SpecialsManager() {
     }
   };
 
-  const handleAddSpecial = async (e: React.FormEvent) => {
+  const closeForm = () => {
+    setShowForm(false);
+    setEditingId(null);
+    setFormData(emptyForm);
+    setError('');
+  };
+
+  const startEdit = (special: Special) => {
+    setEditingId(special.id);
+    setShowForm(true);
+    setError('');
+    setSuccess('');
+    setFormData({
+      title: special.title,
+      description: special.description,
+      discount_type: special.discount_type || 'deal',
+      discount_amount: Number(special.discount_amount) || 0,
+      start_time: timeInputValue(special.start_time) || '17:00',
+      end_time: timeInputValue(special.end_time) || '22:00',
+      days_of_week: special.days_of_week ?? [],
+      active: special.active
+    });
+  };
+
+  const handleSaveSpecial = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setSuccess('');
 
-    const { error } = await supabase.from('specials').insert([
-      {
-        title: formData.title,
-        description: formData.description,
-        discount_type: formData.discount_type,
-        discount_amount: formData.discount_amount,
-        start_time: formData.start_time,
-        end_time: formData.end_time,
-        days_of_week: formData.days_of_week,
-        active: formData.active
-      }
-    ]);
+    const payload = {
+      title: formData.title,
+      description: formData.description,
+      discount_type: formData.discount_type,
+      discount_amount: formData.discount_amount,
+      start_time: formData.start_time,
+      end_time: formData.end_time,
+      days_of_week: formData.days_of_week,
+      active: formData.active
+    };
+
+    const { error } = editingId
+      ? await supabase.from('specials').update(payload).eq('id', editingId)
+      : await supabase.from('specials').insert([payload]);
 
     if (error) {
       setError(error.message);
     } else {
-      setSuccess('Special created successfully!');
-      setFormData({
-        title: '',
-        description: '',
-        discount_type: 'percentage',
-        discount_amount: 0,
-        start_time: '17:00',
-        end_time: '22:00',
-        days_of_week: ['Friday', 'Saturday'],
-        active: true
-      });
-      setShowForm(false);
+      setSuccess(editingId ? 'Special updated.' : 'Special created successfully!');
+      closeForm();
+      fetchSpecials();
+    }
+  };
+
+  const handleToggleActive = async (special: Special) => {
+    setError('');
+    setSuccess('');
+    const { error } = await supabase.from('specials').update({ active: !special.active }).eq('id', special.id);
+    if (error) {
+      setError(error.message);
+    } else {
+      setSuccess(special.active ? 'Special turned off.' : 'Special is now active.');
       fetchSpecials();
     }
   };
@@ -94,13 +130,13 @@ export default function SpecialsManager() {
     <div className="section-card">
       <div className="section-header">
         <h2>Manage Specials & Promotions</h2>
-        <button onClick={() => setShowForm(!showForm)} className="form-button-small">
+        <button onClick={() => (showForm ? closeForm() : setShowForm(true))} className="form-button-small">
           {showForm ? 'Cancel' : '+ Create Special'}
         </button>
       </div>
 
       {showForm && (
-        <form onSubmit={handleAddSpecial} className="form-stack">
+        <form onSubmit={handleSaveSpecial} className="form-stack">
           <input
             type="text"
             placeholder="Special Title (e.g., Wings Night)"
@@ -177,11 +213,20 @@ export default function SpecialsManager() {
               ))}
             </div>
           </div>
-          <button type="submit" className="form-button">Create Special</button>
-          {error && <div className="error-message">{error}</div>}
-          {success && <div className="success-message">{success}</div>}
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              checked={formData.active}
+              onChange={(e) => setFormData({ ...formData, active: e.target.checked })}
+            />
+            Active (shown on the public specials page)
+          </label>
+          <button type="submit" className="form-button">{editingId ? 'Save Special' : 'Create Special'}</button>
         </form>
       )}
+
+      {error && <div className="error-message">{error}</div>}
+      {success && <div className="success-message">{success}</div>}
 
       <div className="grid-layout">
         {specials.map((special) => (
@@ -189,17 +234,26 @@ export default function SpecialsManager() {
             <h4>{special.title}</h4>
             <p>{special.description}</p>
             <div className="special-details">
-              <p><strong>Discount:</strong> {special.discount_amount}{special.discount_type === 'percentage' ? '%' : '$'} off</p>
+              <p><strong>Discount:</strong> {special.discount_type === 'percentage' ? `${special.discount_amount}% off` : special.discount_type === 'fixed' ? `$${special.discount_amount} off` : 'Special deal'}</p>
               <p><strong>Time:</strong> {special.start_time} - {special.end_time}</p>
-              <p><strong>Days:</strong> {special.days_of_week.join(', ')}</p>
+              <p><strong>Days:</strong> {(special.days_of_week ?? []).join(', ') || 'Any day'}</p>
               <p><strong>Status:</strong> {special.active ? '✅ Active' : '❌ Inactive'}</p>
             </div>
-            <button
-              onClick={() => handleDeleteSpecial(special.id)}
-              className="delete-button-small"
-            >
-              Delete
-            </button>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button type="button" onClick={() => startEdit(special)} className="form-button-small">
+                Edit
+              </button>
+              <button type="button" onClick={() => handleToggleActive(special)} className="form-button-small">
+                {special.active ? 'Turn off' : 'Turn on'}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDeleteSpecial(special.id)}
+                className="delete-button-small"
+              >
+                Delete
+              </button>
+            </div>
           </div>
         ))}
       </div>

@@ -1,6 +1,10 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import FeaturedGame from '../components/FeaturedGame.astro';
+import { gamesJsonLd, loadUpcomingGames, toFeaturedBanner } from '../lib/publicContent';
+
+const upcomingGames = await loadUpcomingGames();
+const nextGame = upcomingGames.games[0];
 ---
 
 <Layout 
@@ -9,6 +13,9 @@ import FeaturedGame from '../components/FeaturedGame.astro';
   keywords="best place to watch the game cincinnati, best sports bar cincinnati, cincinnati sports bar, watch sports cincinnati, 50 tvs sports bar, live sports betting cincinnati, glenway sports bar"
   ogImage="/images/6441-Glenway-inside.jpg"
 >
+  {upcomingGames.source === 'database' && (
+    <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(gamesJsonLd(upcomingGames.games))} />
+  )}
   <div class="watch-page">
     <section class="watch-hero">
       <div class="hero-content">
@@ -42,7 +49,32 @@ import FeaturedGame from '../components/FeaturedGame.astro';
       </div>
     </section>
 
-    <FeaturedGame />
+    {nextGame ? (
+      <FeaturedGame banner={toFeaturedBanner(nextGame)} skipFetch />
+    ) : (
+      <FeaturedGame skipFetch />
+    )}
+
+    {upcomingGames.games.length > 0 && (
+      <section class="sports-schedule" aria-labelledby="upcoming-games-title">
+        <div class="container">
+          <h2 id="upcoming-games-title">Upcoming Games</h2>
+          <p class="schedule-subtitle">On the TVs at JTAPS. Times are Eastern.</p>
+          <div class="sports-grid">
+            {upcomingGames.games.map((game) => (
+              <div class="sport-card">
+                <h3>{game.matchup}</h3>
+                <p>
+                  {game.whenLabel}
+                  {game.kickoffLabel ? ` · ${game.kickoffLabel}` : ''}
+                </p>
+                <p>{[game.sport, game.league, game.tvChannel].filter(Boolean).join(' · ')}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    )}
 
     <section class="why-jtaps">
       <div class="container">

@@ -125,6 +125,12 @@ export const POST: APIRoute = async ({ request }) => {
       });
 
     if (insertError) {
+      if (insertError.code === '23505') {
+        return new Response(
+          JSON.stringify({ error: "You've already checked in today! Come back tomorrow." }),
+          { status: 400, headers }
+        );
+      }
       console.error("Check-in insert error:", insertError);
       return new Response(
         JSON.stringify({ error: "Failed to record check-in. Please try again." }),

@@ -157,8 +157,9 @@ export default function AdminDashboard() {
     }
 
     try {
+      const upcomingFrom = new Date().toISOString();
       const [gameRes, specRes, menuRes, emailSubRes, smsSubRes, checkinRes, loyaltyRes] = await Promise.all([
-        supabase.from('game_calendar').select('id', { count: 'exact', head: true }),
+        supabase.from('game_calendar').select('id', { count: 'exact', head: true }).gte('game_date', upcomingFrom),
         supabase.from('specials').select('id', { count: 'exact', head: true }),
         supabase.from('menu_items').select('id', { count: 'exact', head: true }),
         supabase.from('newsletter_subscribers').select('id', { count: 'exact', head: true }).eq('email_opt_in', true),

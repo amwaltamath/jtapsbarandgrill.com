@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { supabaseAdmin } from '../../../lib/supabase';
 import { GoogleAuth } from 'google-auth-library';
+import { resolveGoogleAnalyticsCredentials } from '../../../lib/googleServiceAccount';
 
 const requireAdmin = async (request: Request) => {
   const authHeader = request.headers.get('authorization') || '';
@@ -33,24 +34,23 @@ export const GET: APIRoute = async ({ request }) => {
     });
   }
 
-  const propertyId = import.meta.env.GA4_PROPERTY_ID;
-  const serviceAccountEmail = import.meta.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
-  const keyB64 = import.meta.env.GOOGLE_SERVICE_ACCOUNT_KEY_BASE64;
+  const ga = resolveGoogleAnalyticsCredentials();
 
-  if (!propertyId || !serviceAccountEmail || !keyB64) {
+  if (!ga) {
     return new Response(
-      JSON.stringify({ error: 'Google Analytics not configured. Set GA4_PROPERTY_ID, GOOGLE_SERVICE_ACCOUNT_EMAIL, and GOOGLE_SERVICE_ACCOUNT_KEY_BASE64.' }),
+      JSON.stringify({
+        error:
+          'Google Analytics not configured. Set GA_CLIENT_EMAIL and GA_PRIVATE_KEY (or GOOGLE_SERVICE_ACCOUNT_EMAIL and GOOGLE_SERVICE_ACCOUNT_KEY_BASE64). GA4_PROPERTY_ID is optional and defaults to 361386298.',
+      }),
       { status: 503, headers: { 'Content-Type': 'application/json' } }
     );
   }
 
   try {
-    const privateKey = Buffer.from(keyB64, 'base64').toString('utf-8');
-
     const auth = new GoogleAuth({
       credentials: {
-        client_email: serviceAccountEmail,
-        private_key: privateKey,
+        client_email: ga.clientEmail,
+        private_key: ga.privateKey,
       },
       scopes: ['https://www.googleapis.com/auth/analytics.readonly'],
     });
@@ -68,7 +68,7 @@ export const GET: APIRoute = async ({ request }) => {
 
     // Fetch summary metrics for the last 30 days
     const summaryResp = await fetch(
-      `https://analyticsdata.googleapis.com/v1beta/properties/${propertyId}:runReport`,
+      `https://analyticsdata.googleapis.com/v1beta/properties/${ga.propertyId}:runReport`,
       {
         method: 'POST',
         headers: {
@@ -91,7 +91,7 @@ export const GET: APIRoute = async ({ request }) => {
 
     // Fetch top pages for the last 30 days
     const pagesResp = await fetch(
-      `https://analyticsdata.googleapis.com/v1beta/properties/${propertyId}:runReport`,
+      `https://analyticsdata.googleapis.com/v1beta/properties/${ga.propertyId}:runReport`,
       {
         method: 'POST',
         headers: {
@@ -110,7 +110,7 @@ export const GET: APIRoute = async ({ request }) => {
 
     // Fetch daily sessions for the last 14 days (sparkline data)
     const trendResp = await fetch(
-      `https://analyticsdata.googleapis.com/v1beta/properties/${propertyId}:runReport`,
+      `https://analyticsdata.googleapis.com/v1beta/properties/${ga.propertyId}:runReport`,
       {
         method: 'POST',
         headers: {
@@ -168,7 +168,7 @@ export const GET: APIRoute = async ({ request }) => {
       { status: 200, headers: { 'Content-Type': 'application/json' } }
     );
   } catch (err) {
-    console.error('GA4 analytics error:', err);
+    console.error('GA4 analytics error:', err instanceof Error ? err.message : 'request failed');
     return new Response(JSON.stringify({ error: 'Failed to fetch analytics data' }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' },
