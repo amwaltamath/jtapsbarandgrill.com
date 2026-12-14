@@ -54,6 +54,7 @@ export default function SMSCampaignManager() {
       .select('*')
       .eq('sms_opt_in', true)
       .not('phone', 'is', null)
+      .neq('phone', '')
       .order('created_at', { ascending: false })
       .range(0, 9999); // Fetch up to 10,000 subscribers
 
@@ -121,6 +122,7 @@ export default function SMSCampaignManager() {
 
     try {
       const selectedData = subscribers.filter(s => selectedSubscribers.includes(s.id));
+      const sendAll = selectedData.length === subscribers.length;
 
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
@@ -129,25 +131,44 @@ export default function SMSCampaignManager() {
         return;
       }
 
-      const response = await fetch('/api/send-sms-campaign', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.access_token}`
-        },
-        body: JSON.stringify({
-          message: formData.message,
-          subscribers: selectedData
-        })
+      const postSms = async (payload: Record<string, unknown>) => {
+        const response = await fetch('/api/send-sms-campaign', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify(payload),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Failed to send campaign');
+        return result as { campaignId: number; sent: number; failed: number; remaining: number; total: number; done: boolean; status: string; locked: boolean; queueComplete: boolean };
+      };
+
+      let progress = await postSms({
+        action: 'start',
+        clientKey: crypto.randomUUID(),
+        message: formData.message,
+        sendAll,
+        subscriberIds: sendAll ? undefined : selectedSubscribers,
       });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Failed to send campaign');
+      let unlocked = 0;
+      for (let i = 0; i < 400 && !progress.done && progress.status !== 'completed'; i++) {
+        setSuccess(`Sending texts… ${progress.sent} sent, ${progress.failed} failed, ${progress.remaining} remaining.`);
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        progress = await postSms({ action: 'status', campaignId: progress.campaignId });
+        if (progress.status === 'sending' && !progress.locked) {
+          unlocked += 1;
+          if (unlocked >= 2) {
+            progress = await postSms({ action: 'continue', campaignId: progress.campaignId });
+            unlocked = 0;
+          }
+        } else {
+          unlocked = 0;
+        }
       }
 
-      setSuccess(`Campaign sent successfully! (${result.sent} sent, ${result.failed} failed)`);
+      setSuccess(`Campaign finished. ${progress.sent} sent, ${progress.failed} failed, ${progress.remaining} remaining.`);
       setFormData({ message: '' });
       setMessageLength(0);
       setSelectedSubscribers([]);
@@ -192,9 +213,9 @@ export default function SMSCampaignManager() {
           'Authorization': `Bearer ${session.access_token}`
         },
         body: JSON.stringify({
+          action: 'test',
           message: testMessage,
-          subscribers: [{ id: 0, phone, name: 'Test' }],
-          isTest: true
+          testPhone: phone,
         })
       });
 
@@ -370,6 +391,7 @@ export default function SMSCampaignManager() {
                   <span className="warning">Message exceeds standard SMS length</span>
                 )}
               </div>
+              <small>Reply STOP to opt out is added automatically if it is not already in the message.</small>
             </div>
 
             <div className="form-group">

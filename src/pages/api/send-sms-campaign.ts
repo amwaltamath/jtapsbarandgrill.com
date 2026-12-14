@@ -1,84 +1,95 @@
-﻿import type { APIRoute } from "astro";
-import { supabaseAdmin } from "../../lib/supabase";
-import { sendSMS } from "../../lib/twilio";
+﻿import type { APIRoute } from 'astro';
+import { requireFullAdmin } from '../../lib/adminAuth';
+import { campaignResumeMessage } from '../../lib/campaignSend';
+import { withStopFooter } from '../../lib/smsKeywords';
+import { normalizePhoneToE164 } from '../../lib/phone';
+import { sendSMS } from '../../lib/twilio';
+import { getSupabaseAdmin } from '../../lib/supabase';
+import { verifyChannelMessage } from '../../lib/unsubscribeToken';
+import { createSmsCampaign, readSmsProgress, scheduleSmsCampaign } from '../../lib/smsCampaignRun';
 
-interface SMSSubscriber {
-  id: number;
-  phone: string;
-  name: string | null;
-}
+export const prerender = false;
+export const maxDuration = 60;
 
-async function validateAdminAccess(authHeader?: string): Promise<boolean> {
-  if (!authHeader?.startsWith("Bearer ")) return false;
-  const token = authHeader.slice(7);
-  try {
-    const { data, error } = await supabaseAdmin.auth.getUser(token);
-    if (error || !data.user) return false;
-    const { data: adminRow } = await supabaseAdmin
-      .from("admin_users")
-      .select("id")
-      .eq("user_id", data.user.id)
-      .maybeSingle();
-    return Boolean(adminRow);
-  } catch {
-    return false;
-  }
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
 }
 
 export const POST: APIRoute = async ({ request }) => {
-  const headers = { "Content-Type": "application/json" };
-
   try {
-    const isAdmin = await validateAdminAccess(request.headers.get("Authorization") ?? "");
-    if (!isAdmin) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers });
+    const body = await request.json() as {
+      action?: string;
+      campaignId?: number;
+      clientKey?: string;
+      message?: string;
+      sendAll?: boolean;
+      subscriberIds?: number[];
+      testPhone?: string;
+      isTest?: boolean;
+    };
+    const campaignId = Number(body.campaignId);
+    const resumeOk = Number.isInteger(campaignId) && campaignId > 0
+      && (body.action === 'continue' || body.action === 'status')
+      && verifyChannelMessage(campaignResumeMessage('sms', campaignId), request.headers.get('x-campaign-resume'));
+
+    let adminId = '';
+    if (!resumeOk) {
+      const admin = await requireFullAdmin(request);
+      if ('error' in admin) return json({ error: admin.error }, admin.status);
+      adminId = admin.user.id;
     }
 
-    const body = await request.json();
-    const { message, subscribers } = body as { message: string; subscribers: SMSSubscriber[] };
+    const db = getSupabaseAdmin();
+    if (!db) return json({ error: 'Supabase not configured' }, 500);
 
-    if (!message || !subscribers || subscribers.length === 0) {
-      return new Response(
-        JSON.stringify({ error: "Message and subscribers are required" }),
-        { status: 400, headers }
-      );
+    if (body.action === 'test' || body.isTest === true) {
+      if (!adminId) return json({ error: 'Full admin access is required' }, 403);
+      const phone = normalizePhoneToE164(body.testPhone || '');
+      if (!phone || !body.message?.trim()) return json({ error: 'A valid phone number and message are required' }, 400);
+      await sendSMS(phone, withStopFooter(body.message));
+      return json({ sent: 1, failed: 0, done: true, test: true });
     }
 
-    let sent = 0;
-    let failed = 0;
-    const errors: string[] = [];
-
-    for (const sub of subscribers) {
-      try {
-        await sendSMS(sub.phone, message);
-        sent++;
-      } catch (err) {
-        failed++;
-        errors.push(sub.phone);
-        console.error("SMS failed for " + sub.phone + ":", err);
+    if (body.action === 'status' || body.action === 'continue') {
+      if (!Number.isInteger(campaignId) || campaignId <= 0) return json({ error: 'Campaign id is required' }, 400);
+      if (body.action === 'status') {
+        const progress = await readSmsProgress(db, campaignId);
+        if (!progress) return json({ error: 'Campaign not found' }, 404);
+        return json(progress);
       }
+      const progress = await scheduleSmsCampaign(db, campaignId, request);
+      if (!progress) return json({ error: 'Campaign not found' }, 404);
+      return json(progress);
     }
 
-    try {
-      await supabaseAdmin.from("sms_campaigns").insert({
-        message,
-        sent_count: sent,
-        sent_at: new Date().toISOString()
-      });
-    } catch (dbErr) {
-      console.error("Failed to record SMS campaign:", dbErr);
+    const message = body.message?.trim() || '';
+    if (!message) return json({ error: 'Message is required' }, 400);
+    const clientKey = (body.clientKey || '').trim();
+    if (!/^[A-Za-z0-9_-]{8,80}$/.test(clientKey)) {
+      return json({ error: 'A client key is required to make this send resumable' }, 400);
     }
+    const sendAll = body.sendAll === true;
+    const subscriberIds = Array.isArray(body.subscriberIds) ? body.subscriberIds.map(Number).filter((id) => id > 0) : [];
+    if (!sendAll && subscriberIds.length === 0) return json({ error: 'Choose at least one subscriber' }, 400);
 
-    return new Response(
-      JSON.stringify({ sent, failed, errors, total: subscribers.length }),
-      { status: 200, headers }
-    );
+    const campaign = await createSmsCampaign(db, {
+      clientKey,
+      message,
+      sendAll,
+      subscriberIds,
+      createdBy: adminId || undefined,
+    });
+    if (campaign.status === 'completed') {
+      const progress = await readSmsProgress(db, campaign.id);
+      return json(progress);
+    }
+    const progress = await scheduleSmsCampaign(db, campaign.id, request);
+    return json(progress);
   } catch (err) {
-    console.error("SMS campaign error:", err);
-    const errorMessage = err instanceof Error ? err.message : "Something went wrong. Please try again.";
-    return new Response(
-      JSON.stringify({ error: errorMessage }),
-      { status: 500, headers }
-    );
+    console.error('SMS campaign error:', err);
+    return json({ error: err instanceof Error ? err.message : 'Failed to send texts' }, 500);
   }
 };

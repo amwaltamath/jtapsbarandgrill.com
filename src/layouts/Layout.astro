@@ -180,6 +180,10 @@ const restaurantSchema = {
                 I'd like to receive SMS promotions and agree to the <a href="/terms-conditions" target="_blank" rel="noopener">SMS Terms & Conditions</a>
               </label>
             </div>
+            <div class="newsletter-phone" id="newsletterPhone" hidden>
+              <label for="newsletterPhoneInput">Mobile number</label>
+              <input id="newsletterPhoneInput" type="tel" name="phone" placeholder="(513) 555-1234" autocomplete="tel" inputmode="tel" />
+            </div>
           </form>
           <p class="newsletter-msg" id="newsletterMsg"></p>
           <p class="newsletter-fine">No spam, ever. Unsubscribe anytime.</p>
@@ -298,12 +302,29 @@ const restaurantSchema = {
       const nlForm = document.getElementById('newsletterForm') as HTMLFormElement | null;
       const nlMsg = document.getElementById('newsletterMsg');
       if (nlForm && nlMsg) {
+        const smsBox = nlForm.querySelector('input[name="smsOptIn"]') as HTMLInputElement | null;
+        const phoneInput = nlForm.querySelector('input[name="phone"]') as HTMLInputElement | null;
+        const phoneWrap = document.getElementById('newsletterPhone');
+        smsBox?.addEventListener('change', () => {
+          const show = Boolean(smsBox.checked);
+          if (phoneWrap) phoneWrap.hidden = !show;
+          if (phoneInput) phoneInput.required = show;
+        });
         nlForm.addEventListener('submit', async (e) => {
           e.preventDefault();
           const btn = nlForm.querySelector('button') as HTMLButtonElement;
           const email = (nlForm.querySelector('input[name="email"]') as HTMLInputElement).value;
-          const smsOptIn = (nlForm.querySelector('input[name="smsOptIn"]') as HTMLInputElement).checked;
+          const smsBox = nlForm.querySelector('input[name="smsOptIn"]') as HTMLInputElement;
+          const phoneInput = nlForm.querySelector('input[name="phone"]') as HTMLInputElement;
+          const phoneWrap = document.getElementById('newsletterPhone');
+          const smsOptIn = smsBox.checked;
+          const phone = phoneInput?.value?.trim() || '';
           if (!email) return;
+          if (smsOptIn && phone.replace(/\D/g, '').length < 10) {
+            nlMsg.textContent = 'Enter a valid mobile number to receive texts.';
+            nlMsg.className = 'newsletter-msg error';
+            return;
+          }
           btn.disabled = true;
           btn.textContent = 'Subscribing...';
           nlMsg.textContent = '';
@@ -312,13 +333,15 @@ const restaurantSchema = {
             const res = await fetch('/api/subscribe', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ email, smsOptIn })
+              body: JSON.stringify({ email, smsOptIn, phone: smsOptIn ? phone : '', source: 'footer_newsletter' })
             });
             const data = await res.json();
             if (res.ok) {
               nlMsg.textContent = '🎉 You\'re in! Check your email for a welcome message.';
               nlMsg.className = 'newsletter-msg success';
               nlForm.reset();
+              if (phoneWrap) phoneWrap.hidden = true;
+              if (phoneInput) phoneInput.required = false;
             } else {
               nlMsg.textContent = data.error || 'Something went wrong. Please try again.';
               nlMsg.className = 'newsletter-msg error';

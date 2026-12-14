@@ -380,7 +380,8 @@ footer {
   flex-direction: row;
 }
 
-.newsletter-form input[type="email"] {
+.newsletter-form input[type="email"],
+.newsletter-form input[type="tel"] {
   flex: 1;
   padding: 0.85rem 1.25rem;
   border: 2px solid rgba(255,255,255,0.15);
@@ -393,11 +394,13 @@ footer {
   font-family: var(--font-body);
 }
 
-.newsletter-form input[type="email"]::placeholder {
+.newsletter-form input[type="email"]::placeholder,
+.newsletter-form input[type="tel"]::placeholder {
   color: #888;
 }
 
-.newsletter-form input[type="email"]:focus {
+.newsletter-form input[type="email"]:focus,
+.newsletter-form input[type="tel"]:focus {
   border-color: var(--secondary-color);
 }
 
@@ -477,6 +480,26 @@ footer {
 .newsletter-checkbox a:hover {
   opacity: 0.8;
   text-decoration: underline;
+}
+
+.newsletter-phone[hidden] {
+  display: none !important;
+}
+
+.newsletter-phone {
+  text-align: left;
+}
+
+.newsletter-phone label {
+  display: block;
+  margin-bottom: 0.4rem;
+  color: #bbb;
+  font-size: 0.85rem;
+}
+
+.newsletter-phone input[type="tel"] {
+  width: 100%;
+  box-sizing: border-box;
 }
 
 /* Responsive images: picture must constrain width for grid/flex parents. */

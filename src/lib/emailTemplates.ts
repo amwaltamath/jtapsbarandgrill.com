@@ -1,10 +1,38 @@
+import { SITE_ORIGIN } from './site.mjs';
+
 interface EmailTemplateProps {
   recipientName?: string;
   content: string;
   preheader?: string;
+  /** Destination for the "Visit Our Website" button. Defaults to the homepage. */
+  ctaUrl?: string;
+  unsubscribeUrl?: string;
+  preferencesUrl?: string;
 }
 
-export function createEmailTemplate({ recipientName, content, preheader }: EmailTemplateProps): string {
+export function campaignCtaUrl(ctaUrl?: string | null): string {
+  const fallback = SITE_ORIGIN;
+  if (!ctaUrl?.trim()) return fallback;
+  try {
+    const url = new URL(ctaUrl.trim());
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return fallback;
+    return url.href;
+  } catch {
+    return fallback;
+  }
+}
+
+export function createEmailTemplate({
+  recipientName,
+  content,
+  preheader,
+  ctaUrl,
+  unsubscribeUrl,
+  preferencesUrl,
+}: EmailTemplateProps): string {
+  const buttonUrl = campaignCtaUrl(ctaUrl);
+  const unsub = unsubscribeUrl || `${SITE_ORIGIN}/unsubscribe`;
+  const prefs = preferencesUrl || `${SITE_ORIGIN}/preferences`;
   return `
 <!DOCTYPE html>
 <html lang="en">
@@ -115,7 +143,7 @@ export function createEmailTemplate({ recipientName, content, preheader }: Email
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 0 auto; width: 100%; max-width: 400px;">
                 <tr>
                   <td class="cta-button" style="background-color: #E13622; border-radius: 6px; padding: 16px 32px; text-align: center;">
-                    <a href="https://jtapsbarandgrill.com" style="color: #ffffff; text-decoration: none; font-size: 18px; font-weight: bold; display: block;">Visit Our Website</a>
+                    <a href="${buttonUrl}" style="color: #ffffff; text-decoration: none; font-size: 18px; font-weight: bold; display: block;">Visit Our Website</a>
                   </td>
                 </tr>
               </table>
@@ -131,7 +159,7 @@ export function createEmailTemplate({ recipientName, content, preheader }: Email
                 Cincinnati, OH 45211
               </p>
               <p style="margin: 15px 0 5px; font-size: 14px;">
-                📞 <a href="tel:+15136442337" style="color: #E13622; text-decoration: none;">(513) 644-2337</a>
+                📞 <a href="tel:+15135749777" style="color: #E13622; text-decoration: none;">(513) 574-9777</a>
               </p>
               <p style="margin: 5px 0; font-size: 14px;">
                 🌐 <a href="https://jtapsbarandgrill.com" style="color: #E13622; text-decoration: none;">jtapsbarandgrill.com</a>
@@ -166,8 +194,8 @@ export function createEmailTemplate({ recipientName, content, preheader }: Email
                 You're receiving this email because you subscribed to updates from JTAPS Bar & Grill.
               </p>
               <p style="margin: 0 0 10px;">
-                <a href="https://jtapsbarandgrill.com/unsubscribe" style="color: #E13622; text-decoration: underline;">Unsubscribe</a> | 
-                <a href="https://jtapsbarandgrill.com/preferences" style="color: #E13622; text-decoration: underline;">Email Preferences</a>
+                <a href="${unsub}" style="color: #E13622; text-decoration: underline;">Unsubscribe</a> | 
+                <a href="${prefs}" style="color: #E13622; text-decoration: underline;">Email Preferences</a>
               </p>
               <p style="margin: 0; color: #666666;">
                 © ${new Date().getFullYear()} JTAPS Bar & Grill. All rights reserved.
