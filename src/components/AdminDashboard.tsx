@@ -162,7 +162,7 @@ export default function AdminDashboard() {
         supabase.from('specials').select('id', { count: 'exact', head: true }),
         supabase.from('menu_items').select('id', { count: 'exact', head: true }),
         supabase.from('newsletter_subscribers').select('id', { count: 'exact', head: true }).eq('email_opt_in', true),
-        supabase.from('newsletter_subscribers').select('id', { count: 'exact', head: true }).eq('sms_opt_in', true),
+        supabase.from('newsletter_subscribers').select('id', { count: 'exact', head: true }).eq('sms_opt_in', true).not('phone', 'is', null).neq('phone', ''),
         supabase.from('customer_checkins').select('id', { count: 'exact', head: true }),
         supabase.from('loyalty_members').select('id', { count: 'exact', head: true })
       ]);

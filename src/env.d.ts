@@ -15,6 +15,11 @@ interface ImportMetaEnv {
   readonly FOCUS_POS_OPERATOR_ID?: string;
   readonly FOCUS_POS_REQUEST_FORMAT?: string;
   readonly FOCUS_POS_XML_PARAM?: string;
+  /** HMAC secret for per-recipient unsubscribe and email-preference links. */
+  readonly UNSUBSCRIBE_SIGNING_SECRET?: string;
+  readonly TWILIO_ACCOUNT_SID?: string;
+  readonly TWILIO_AUTH_TOKEN?: string;
+  readonly TWILIO_PHONE_NUMBER?: string;
 }
 
 interface ImportMeta {

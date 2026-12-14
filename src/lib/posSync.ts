@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { FocusInquiryResult } from './focusPos';
 import { normalizePosPhone } from './focusPos';
+import { posNewsletterPayload } from './posSubscriber';
 
 export interface PosSyncInput {
   email?: string | null;
@@ -94,14 +95,12 @@ export async function applyInquiryToDatabase(
       existingSub = data;
     }
 
-    const subData: Record<string, unknown> = {
+    const subData = posNewsletterPayload(Boolean(existingSub), {
       name,
       pos_card_number: cardNumber || null,
-      sms_opt_in: !!phone,
-      email_opt_in: !!email,
-    };
-    if (email) subData.email = email;
-    if (phone) subData.phone = phone;
+      ...(email ? { email } : {}),
+      ...(phone ? { phone } : {}),
+    });
 
     if (existingSub) {
       await supabaseAdmin.from('newsletter_subscribers').update(subData).eq('id', existingSub.id);

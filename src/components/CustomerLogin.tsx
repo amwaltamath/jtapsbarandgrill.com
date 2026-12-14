@@ -107,17 +107,21 @@ export default function CustomerLogin() {
 
         // If phone provided and SMS opted in, add to newsletter_subscribers for SMS
         if (formData.smsOptIn && formData.phone.trim()) {
-          const rawPhone = formData.phone.trim().replace(/[^+\d]/g, '');
-          const normalizedPhone = rawPhone.startsWith('+') ? rawPhone : '+1' + rawPhone;
-          await supabase
-            .from('newsletter_subscribers')
-            .upsert({
-              email: formData.email.toLowerCase().trim(),
-              name: formData.name,
-              phone: normalizedPhone,
-              sms_opt_in: true,
-              email_opt_in: true
-            }, { onConflict: 'email' });
+          try {
+            await fetch('/api/subscribe', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                email: formData.email,
+                name: formData.name,
+                phone: formData.phone,
+                smsOptIn: true,
+                source: 'account_signup',
+              }),
+            });
+          } catch (subscribeError) {
+            console.warn('Newsletter SMS signup skipped:', subscribeError);
+          }
         }
 
         if (profileError) {

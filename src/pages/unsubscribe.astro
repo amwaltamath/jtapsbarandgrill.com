@@ -1,0 +1,66 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { loadSubscriberByToken } from '../lib/marketingSubscriber';
+
+const token = Astro.url.searchParams.get('token') || '';
+const done = Astro.url.searchParams.get('done') === '1';
+const error = Astro.url.searchParams.get('error');
+const lookup = token ? await loadSubscriberByToken(token) : { ok: false as const, reason: 'missing' as const };
+---
+
+<Layout
+  title="Unsubscribe | JTAPS Bar and Grill"
+  description="Unsubscribe from JTAPS marketing emails."
+  noindex={true}
+  showNewsletter={false}
+  showRewardsModal={false}
+>
+  <section class="pref-page">
+    <h1>Unsubscribe</h1>
+    {done ? (
+      <p>You're unsubscribed from JTAPS marketing emails. Text messages are unchanged. Reply STOP to a text to opt out of SMS.</p>
+    ) : error ? (
+      <p>That unsubscribe link is invalid or has expired. Open the link from a recent JTAPS email.</p>
+    ) : !lookup.ok ? (
+      <p>Open the unsubscribe link in a JTAPS email. Each link is unique to that address, so there is nothing to sign in to.</p>
+    ) : (
+      <>
+        <p>Stop marketing emails to <strong>{lookup.subscriber.email}</strong>.</p>
+        <form method="post" action="/api/unsubscribe">
+          <input type="hidden" name="token" value={token} />
+          <button type="submit">Unsubscribe</button>
+        </form>
+        <p class="pref-note"><a href={`/preferences?token=${encodeURIComponent(token)}`}>Manage email and text preferences</a> instead.</p>
+      </>
+    )}
+  </section>
+</Layout>
+
+<style>
+  .pref-page {
+    max-width: 36rem;
+    margin: 0 auto;
+    padding: 6rem 1.5rem 4rem;
+    color: #fff;
+  }
+  .pref-page h1 {
+    font-family: 'Bebas Neue', Impact, sans-serif;
+    font-size: 3rem;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.75rem;
+  }
+  .pref-page p { line-height: 1.6; color: rgba(255,255,255,0.88); }
+  .pref-page button, .pref-page a.pref-btn {
+    display: inline-block;
+    margin-top: 1rem;
+    background: #E13622;
+    color: #fff;
+    border: 0;
+    border-radius: 999px;
+    padding: 0.85rem 1.4rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .pref-note { margin-top: 1rem; }
+  .pref-note a { color: #E13622; }
+</style>

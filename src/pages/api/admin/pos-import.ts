@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { supabaseAdmin } from "../../../lib/supabase";
+import { posNewsletterPayload } from "../../../lib/posSubscriber";
 
 interface POSRecord {
   card_number: string;
@@ -137,11 +138,9 @@ export const POST: APIRoute = async ({ request }) => {
           existingSub = data;
         }
 
-        const subData: Record<string, unknown> = {
+        const subData = posNewsletterPayload(Boolean(existingSub), {
           name: name || null,
           pos_card_number: cardNumber || null,
-          sms_opt_in: !!phone,
-          email_opt_in: !!email,
           birthday: rec.birthday || null,
           address: rec.address?.trim() || null,
           city: rec.city?.trim() || null,
@@ -154,9 +153,9 @@ export const POST: APIRoute = async ({ request }) => {
           pos_last_visit: parseDateField(rec.last_visit)
             ? new Date(parseDateField(rec.last_visit)!).toISOString()
             : null,
-        };
-        if (email) subData.email = email;
-        if (phone) subData.phone = phone;
+          ...(email ? { email } : {}),
+          ...(phone ? { phone } : {}),
+        });
 
         if (existingSub) {
           await supabaseAdmin
