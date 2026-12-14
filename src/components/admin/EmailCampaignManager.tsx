@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
+import FailedRecipientsPanel from './FailedRecipientsPanel';
 
 interface Subscriber {
   id: number;
   email: string;
   name: string | null;
   email_opt_in: boolean;
+  email_suppressed_at?: string | null;
 }
 
 interface Campaign {
@@ -46,6 +48,8 @@ export default function EmailCampaignManager() {
   const [selectedSubscribers, setSelectedSubscribers] = useState<number[]>([]);
   const [testEmail, setTestEmail] = useState('');
   const [ctaUrl, setCtaUrl] = useState('');
+  const [hideTemplateButton, setHideTemplateButton] = useState(false);
+  const [failureCampaignId, setFailureCampaignId] = useState<number | null>(null);
   const [importedCount, setImportedCount] = useState(0);
   const [duplicateCount, setDuplicateCount] = useState(0);
   
@@ -80,7 +84,7 @@ export default function EmailCampaignManager() {
       }
 
       if (data && data.length > 0) {
-        allData = [...allData, ...data];
+        allData = [...allData, ...data.filter((row) => !row.email_suppressed_at)];
         from += PAGE_SIZE;
         // If we got fewer than PAGE_SIZE rows, we've reached the end
         if (data.length < PAGE_SIZE) {
@@ -170,7 +174,8 @@ export default function EmailCampaignManager() {
           subject: formData.subject,
           message: formData.message,
           testEmail,
-          ctaUrl
+          ctaUrl,
+          hideCta: hideTemplateButton
         })
       });
 
@@ -571,6 +576,7 @@ export default function EmailCampaignManager() {
         subject: formData.subject,
         message: formData.message,
         ctaUrl,
+        hideCta: hideTemplateButton,
         sendAll,
         subscriberIds: sendAll ? undefined : selectedSubscribers,
       });
@@ -579,6 +585,7 @@ export default function EmailCampaignManager() {
       setSuccess(`Campaign finished. ${finalProgress.sent} sent, ${finalProgress.failed} failed, ${finalProgress.remaining} remaining.`);
       setFormData({ subject: '', message: '' });
       setCtaUrl('');
+      setHideTemplateButton(false);
       setSelectedSubscribers([]);
       setShowForm(false);
       fetchCampaigns();
@@ -706,11 +713,14 @@ contact@business.com,`}</code></pre>
                 onChange={(e) => setCtaUrl(e.target.value)}
                 className="form-input"
               />
-              <small>Leave blank to use the homepage.</small>
+              <small>Leave blank to use the homepage. The button and the Find Us footer are added for you.</small>
             </div>
 
             <div className="form-group">
               <label htmlFor="message">Email Message *</label>
+              <p className="section-description">
+                The red Visit Our Website button and the Find Us footer (address, phone, and website) are added automatically. Leave another button or the street address out of this message, or guests will see them twice.
+              </p>
               <textarea
                 id="message"
                 placeholder="Write your promotional message here. You can use HTML."
@@ -720,6 +730,16 @@ contact@business.com,`}</code></pre>
                 rows={6}
               />
               <small>{formData.message.length} characters. Test emails are not saved to campaign history.</small>
+              <label className="hide-cta-option">
+                <input
+                  type="checkbox"
+                  checked={hideTemplateButton}
+                  onChange={(e) => setHideTemplateButton(e.target.checked)}
+                  className="form-checkbox"
+                />
+                {' '}Hide the automatic Visit Our Website button
+              </label>
+              <small>Leave this off to keep the button. The Find Us footer is still included.</small>
             </div>
 
             <div className="form-group">
@@ -738,6 +758,9 @@ contact@business.com,`}</code></pre>
               <h4>
                 Recipients ({selectedSubscribers.length} of {subscribers.length} selected)
               </h4>
+              <p className="section-description">
+                Addresses that bounced or were rejected are left off this list, and future campaigns skip them.
+              </p>
               {selectedSubscribers.length > 0 && selectedSubscribers.length < subscribers.length && (
                 <p className="section-description">
                   Only the checked people will get this email. Click Select All if you want everyone on the list.
@@ -776,6 +799,7 @@ contact@business.com,`}</code></pre>
                 onClick={() => {
                   setShowForm(false);
                   setFormData({ subject: '', message: '' });
+                  setHideTemplateButton(false);
                   setSelectedSubscribers([]);
                 }}
                 className="secondary-button"
@@ -815,10 +839,23 @@ contact@business.com,`}</code></pre>
                       ? Math.max(0, total - sent - failed - skipped)
                       : null;
                     return (
-                    <tr key={campaign.id}>
+                    <React.Fragment key={campaign.id}>
+                    <tr>
                       <td>{campaign.subject}</td>
                       <td>{sent}</td>
-                      <td>{campaign.failed_count ?? '—'}</td>
+                      <td>
+                        {campaign.failed_count ?? '—'}
+                        <div>
+                          <button
+                            type="button"
+                            className="secondary-button table-button"
+                            aria-expanded={failureCampaignId === campaign.id}
+                            onClick={() => setFailureCampaignId(failureCampaignId === campaign.id ? null : campaign.id)}
+                          >
+                            {failureCampaignId === campaign.id ? 'Hide failures' : 'Failed recipients'}
+                          </button>
+                        </div>
+                      </td>
                       <td>{remaining === null ? '—' : remaining}</td>
                       <td>
                         {campaign.status || 'sent'}
@@ -833,6 +870,14 @@ contact@business.com,`}</code></pre>
                       </td>
                       <td>{campaign.sent_at ? new Date(campaign.sent_at).toLocaleDateString() : 'Pending'}</td>
                     </tr>
+                    {failureCampaignId === campaign.id && (
+                      <tr>
+                        <td colSpan={6}>
+                          <FailedRecipientsPanel channel="email" campaignId={campaign.id} />
+                        </td>
+                      </tr>
+                    )}
+                    </React.Fragment>
                     );
                   })}
               </tbody>

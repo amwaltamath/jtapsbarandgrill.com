@@ -4,8 +4,12 @@ import { classifySmsKeyword, withStopFooter } from '../src/lib/smsKeywords.ts';
 import { posNewsletterPayload } from '../src/lib/posSubscriber.ts';
 import { expectedTwilioSignature, twilioSignatureMatches } from '../src/lib/twilioSignature.ts';
 import { signMarketingToken, verifyMarketingToken } from '../src/lib/unsubscribeToken.ts';
+import { createHmac } from 'node:crypto';
 import { emailBatchIdempotencyKey, emailRecipientIdempotencyKey, remainingCount } from '../src/lib/campaignSend.ts';
 import { campaignCtaUrl } from '../src/lib/emailTemplates.ts';
+import { isPermanentEmailFailure, isPermanentTwilioCode } from '../src/lib/sendFailures.ts';
+import { suppressionFromResendEvent, verifyResendWebhook } from '../src/lib/resendWebhook.ts';
+import { contactHoursLines, footerHoursLines, headerHoursLine, shortHoursLine } from '../src/data/hours.ts';
 
 process.env.UNSUBSCRIBE_SIGNING_SECRET = 'test-secret-test-secret-test-secret';
 
@@ -59,5 +63,70 @@ const html = (await import('../src/lib/emailTemplates.ts')).createEmailTemplate(
 assert.match(html, /\(513\) 574-9777/);
 assert.doesNotMatch(html, /644-2337/);
 assert.match(html, /https:\/\/jtapsbarandgrill.com\/specials/);
+assert.match(html, /Visit Our Website/);
+
+const withoutButton = (await import('../src/lib/emailTemplates.ts')).createEmailTemplate({
+  content: '<p>Hi</p>',
+  showCtaButton: false,
+});
+assert.doesNotMatch(withoutButton, /Visit Our Website/);
+assert.match(withoutButton, /6441 Glenway Avenue/);
+assert.match(withoutButton, /Find Us/);
+
+assert.equal(isPermanentEmailFailure('Invalid email address'), true);
+assert.equal(isPermanentEmailFailure('Email address is suppressed'), true);
+assert.equal(isPermanentEmailFailure('The recipient mailbox bounced'), true);
+assert.equal(isPermanentEmailFailure('Rate limit exceeded'), false);
+assert.equal(isPermanentTwilioCode(21211), true);
+assert.equal(isPermanentTwilioCode(21614), true);
+assert.equal(isPermanentTwilioCode(21610), true);
+assert.equal(isPermanentTwilioCode(20429), false);
+assert.equal(isPermanentTwilioCode(null), false);
+
+const rawKey = Buffer.from('jtaps-webhook-test-key!!');
+const webhookSecret = `whsec_${rawKey.toString('base64')}`;
+const webhookBody = JSON.stringify({
+  type: 'email.bounced',
+  data: { to: ['Guest@Example.com'], bounce: { type: 'Permanent', message: 'User unknown' } },
+});
+const webhookId = 'msg_test';
+const webhookTimestamp = String(Math.floor(Date.now() / 1000));
+const webhookSig = createHmac('sha256', rawKey)
+  .update(`${webhookId}.${webhookTimestamp}.${webhookBody}`)
+  .digest('base64');
+assert.equal(
+  verifyResendWebhook(webhookBody, { id: webhookId, timestamp: webhookTimestamp, signature: `v1,${webhookSig}` }, webhookSecret),
+  true,
+);
+assert.equal(
+  verifyResendWebhook(webhookBody, { id: webhookId, timestamp: webhookTimestamp, signature: `v1,${webhookSig}` }, 'whsec_aaaa'),
+  false,
+);
+assert.equal(
+  verifyResendWebhook(webhookBody, { id: webhookId, timestamp: '100', signature: `v1,${webhookSig}` }, webhookSecret),
+  false,
+);
+assert.deepEqual(suppressionFromResendEvent(JSON.parse(webhookBody)), {
+  emails: ['guest@example.com'],
+  reason: 'Resend bounce (Permanent): User unknown',
+});
+assert.equal(
+  suppressionFromResendEvent({ type: 'email.bounced', data: { to: ['a@b.com'], bounce: { type: 'Transient' } } }),
+  null,
+);
+assert.deepEqual(suppressionFromResendEvent({ type: 'email.complained', data: { to: ['A@B.com'] } }), {
+  emails: ['a@b.com'],
+  reason: 'Resend complaint',
+});
+assert.equal(suppressionFromResendEvent({ type: 'email.delivered', data: { to: ['a@b.com'] } }), null);
+
+assert.equal(headerHoursLine(), 'Mon-Thu 11am-12am · Fri-Sat 11am-1am · Sun 11am-11pm');
+assert.deepEqual(footerHoursLines(), ['Mon–Thu: 11am – 12am', 'Fri–Sat: 11am – 1am', 'Sun: 11am – 11pm']);
+assert.equal(shortHoursLine(), 'Mon–Thu 11am–12am · Fri–Sat 11am–1am · Sun 11am–11pm');
+assert.deepEqual(contactHoursLines(), [
+  { label: 'Monday - Thursday', hours: '11am - 12am' },
+  { label: 'Friday - Saturday', hours: '11am - 1am' },
+  { label: 'Sunday', hours: '11am - 11pm' },
+]);
 
 console.log('marketing checks passed');

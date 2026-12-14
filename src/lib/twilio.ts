@@ -2,6 +2,22 @@ function getEnv(key: string): string {
   return import.meta.env[key] || process.env[key] || '';
 }
 
+/** Twilio rejected the message, or the request never finished. `code` is null when it is unclear whether Twilio accepted it. */
+export class TwilioSendError extends Error {
+  readonly code: number | null;
+
+  constructor(message: string, code: number | null) {
+    super(message);
+    this.name = 'TwilioSendError';
+    this.code = code;
+  }
+}
+
+function asTwilioCode(value: unknown): number | null {
+  const code = typeof value === 'number' ? value : Number(value);
+  return Number.isInteger(code) ? code : null;
+}
+
 export const sendSMS = async (to: string, message: string) => {
   const accountSid = getEnv('TWILIO_ACCOUNT_SID');
   const authToken = getEnv('TWILIO_AUTH_TOKEN');
@@ -18,19 +34,33 @@ export const sendSMS = async (to: string, message: string) => {
     Body: message,
   });
 
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Authorization': 'Basic ' + btoa(`${accountSid}:${authToken}`),
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: body.toString(),
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Basic ' + btoa(`${accountSid}:${authToken}`),
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: body.toString(),
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Twilio request failed';
+    throw new TwilioSendError(message, null);
+  }
 
-  const result = await response.json();
+  let result: { message?: string; code?: number | string; more_info?: string; sid?: string };
+  try {
+    result = await response.json();
+  } catch {
+    throw new TwilioSendError(`Twilio returned HTTP ${response.status}`, null);
+  }
 
   if (!response.ok) {
-    throw new Error(result.message || `Twilio error ${result.code}: ${result.more_info}`);
+    const code = asTwilioCode(result.code);
+    const detail = result.message || result.more_info || 'Message rejected';
+    const text = code ? `Twilio ${code}: ${detail}` : detail;
+    throw new TwilioSendError(text, code);
   }
 
   return result;

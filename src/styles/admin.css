@@ -1768,6 +1768,52 @@ select:focus {
   white-space: nowrap;
 }
 
+.table-button {
+  margin-top: 6px;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+}
+
+.hide-cta-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.failed-recipients {
+  margin: 4px 0 8px;
+  padding: 12px;
+  background: #fff8f7;
+  border: 1px solid #f3c7c1;
+  border-radius: 6px;
+}
+
+.failed-recipients-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.failed-recipients-header h4 {
+  margin: 0;
+}
+
+.campaigns-table .failed-recipients table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.campaigns-table .failed-recipients th,
+.campaigns-table .failed-recipients td {
+  padding: 8px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #f0d5d1;
+}
+
 .error-message {
   background: #ffebee;
   color: #c62828;

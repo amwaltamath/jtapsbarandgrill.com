@@ -8,6 +8,8 @@ interface EmailTemplateProps {
   ctaUrl?: string;
   unsubscribeUrl?: string;
   preferencesUrl?: string;
+  /** When false, the automatic red "Visit Our Website" button is left out. Default true. */
+  showCtaButton?: boolean;
 }
 
 export function campaignCtaUrl(ctaUrl?: string | null): string {
@@ -29,10 +31,27 @@ export function createEmailTemplate({
   ctaUrl,
   unsubscribeUrl,
   preferencesUrl,
+  showCtaButton = true,
 }: EmailTemplateProps): string {
   const buttonUrl = campaignCtaUrl(ctaUrl);
   const unsub = unsubscribeUrl || `${SITE_ORIGIN}/unsubscribe`;
   const prefs = preferencesUrl || `${SITE_ORIGIN}/preferences`;
+  const ctaBlock = showCtaButton
+    ? `
+          <!-- Call to Action Section -->
+          <tr>
+            <td style="padding: 20px 30px; text-align: center; background-color: #f9f9f9;" class="email-content-cell">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 0 auto; width: 100%; max-width: 400px;">
+                <tr>
+                  <td class="cta-button" style="background-color: #E13622; border-radius: 6px; padding: 16px 32px; text-align: center;">
+                    <a href="${buttonUrl}" style="color: #ffffff; text-decoration: none; font-size: 18px; font-weight: bold; display: block;">Visit Our Website</a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+`
+    : '';
   return `
 <!DOCTYPE html>
 <html lang="en">
@@ -137,19 +156,7 @@ export function createEmailTemplate({
             </td>
           </tr>
 
-          <!-- Call to Action Section -->
-          <tr>
-            <td style="padding: 20px 30px; text-align: center; background-color: #f9f9f9;" class="email-content-cell">
-              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 0 auto; width: 100%; max-width: 400px;">
-                <tr>
-                  <td class="cta-button" style="background-color: #E13622; border-radius: 6px; padding: 16px 32px; text-align: center;">
-                    <a href="${buttonUrl}" style="color: #ffffff; text-decoration: none; font-size: 18px; font-weight: bold; display: block;">Visit Our Website</a>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
+          ${ctaBlock}
           <!-- Location & Contact Info -->
           <tr>
             <td style="padding: 30px; background-color: #1a1a1a; color: #ffffff; text-align: center;" class="email-content-cell">

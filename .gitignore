@@ -3,3 +3,11 @@ node_modules
 dist/
 .vercel/
 .astro/
+
+# Signing and provisioning files. Never commit these.
+*.mobileprovision
+*.provisionprofile
+*.p12
+*.pfx
+*.jks
+*.keystore

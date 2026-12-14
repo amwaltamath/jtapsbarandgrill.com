@@ -1,17 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
+import FailedRecipientsPanel from './FailedRecipientsPanel';
 
 interface Subscriber {
   id: number;
   phone: string;
   name: string | null;
   sms_opt_in: boolean;
+  sms_suppressed_at?: string | null;
 }
 
 interface Campaign {
   id: number;
   message: string;
   sent_count: number;
+  failed_count?: number | null;
   created_at: string;
   sent_at: string | null;
 }
@@ -25,6 +28,7 @@ export default function SMSCampaignManager() {
   const [success, setSuccess] = useState('');
   const [selectedSubscribers, setSelectedSubscribers] = useState<number[]>([]);
   const [messageLength, setMessageLength] = useState(0);
+  const [failureCampaignId, setFailureCampaignId] = useState<number | null>(null);
   
   const [formData, setFormData] = useState({
     message: ''
@@ -59,7 +63,7 @@ export default function SMSCampaignManager() {
       .range(0, 9999); // Fetch up to 10,000 subscribers
 
     if (!error && data) {
-      setSubscribers(data);
+      setSubscribers(data.filter((row) => !row.sms_suppressed_at));
     }
   };
 
@@ -408,6 +412,9 @@ export default function SMSCampaignManager() {
 
             <div className="subscribers-list">
               <h4>Recipients ({selectedSubscribers.length} selected)</h4>
+              <p className="section-description">
+                Numbers that were rejected as invalid or unreachable are left off this list, and future campaigns skip them.
+              </p>
               <div className="subscribers-container">
                 {subscribers.length === 0 ? (
                   <p className="empty-state">No SMS subscribers yet</p>
@@ -556,19 +563,42 @@ export default function SMSCampaignManager() {
               <thead>
                 <tr>
                   <th>Message</th>
-                  <th>Sent Count</th>
-                  <th>Created</th>
                   <th>Sent</th>
+                  <th>Failed</th>
+                  <th>Created</th>
+                  <th>Sent date</th>
                 </tr>
               </thead>
               <tbody>
                 {campaigns.map(campaign => (
-                  <tr key={campaign.id}>
+                  <React.Fragment key={campaign.id}>
+                  <tr>
                     <td className="message-cell">{campaign.message}</td>
                     <td>{campaign.sent_count}</td>
+                    <td>
+                      {campaign.failed_count ?? '—'}
+                      <div>
+                        <button
+                          type="button"
+                          className="secondary-button table-button"
+                          aria-expanded={failureCampaignId === campaign.id}
+                          onClick={() => setFailureCampaignId(failureCampaignId === campaign.id ? null : campaign.id)}
+                        >
+                          {failureCampaignId === campaign.id ? 'Hide failures' : 'Failed recipients'}
+                        </button>
+                      </div>
+                    </td>
                     <td>{new Date(campaign.created_at).toLocaleDateString()}</td>
                     <td>{campaign.sent_at ? new Date(campaign.sent_at).toLocaleDateString() : 'Pending'}</td>
                   </tr>
+                  {failureCampaignId === campaign.id && (
+                    <tr>
+                      <td colSpan={5}>
+                        <FailedRecipientsPanel channel="sms" campaignId={campaign.id} />
+                      </td>
+                    </tr>
+                  )}
+                  </React.Fragment>
                 ))}
               </tbody>
             </table>
