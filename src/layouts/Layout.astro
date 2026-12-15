@@ -3,6 +3,7 @@ import Navigation from '../components/Navigation';
 import { ORDER_ONLINE_URL } from '../lib/orderLink';
 import RewardsModal from '../components/RewardsModal.astro';
 import { SITE_ORIGIN, DEFAULT_OG_IMAGE_PATH, absoluteUrl, canonicalUrl } from '../lib/site.mjs';
+import { footerHoursLines, openingHoursSpecification } from '../data/hours';
 import imageVariants from '../data/image-variants.json';
 import Snowfall from '../components/Snowfall.astro';
 import { isSnowAllowedPath, isSnowSeasonActive } from '../lib/seasonal.mjs';
@@ -72,26 +73,7 @@ const restaurantSchema = {
   servesCuisine: ['American', 'Greek', 'Bar Food', 'Wings', 'Gyros'],
   hasMenu: `${SITE_ORIGIN}/menu`,
   acceptsReservations: 'False',
-  openingHoursSpecification: [
-    {
-      '@type': 'OpeningHoursSpecification',
-      dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday'],
-      opens: '11:00',
-      closes: '00:00',
-    },
-    {
-      '@type': 'OpeningHoursSpecification',
-      dayOfWeek: ['Friday', 'Saturday'],
-      opens: '11:00',
-      closes: '01:00',
-    },
-    {
-      '@type': 'OpeningHoursSpecification',
-      dayOfWeek: 'Sunday',
-      opens: '11:00',
-      closes: '23:00',
-    },
-  ],
+  openingHoursSpecification: openingHoursSpecification(),
   sameAs: [
     'https://www.facebook.com/JTAPS',
     'https://www.instagram.com/jtapsbarandgrill',
@@ -237,9 +219,7 @@ const restaurantSchema = {
             </address>
             <div class="footer-hours">
               <h4>Hours</h4>
-              <p>Mon–Thu: 11am – 12am</p>
-              <p>Fri–Sat: 11am – 1am</p>
-              <p>Sun: 11am – 11pm</p>
+              {footerHoursLines().map((line) => <p>{line}</p>)}
             </div>
           </div>
 

@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { contactHoursLines } from '../data/hours';
 ---
 
 <Layout 
@@ -44,9 +45,12 @@ import Layout from '../layouts/Layout.astro';
           <div class="info-card">
             <h2>🕒 Hours</h2>
             <p>
-              <strong>Monday - Thursday:</strong> 11am - 11pm<br>
-              <strong>Friday - Saturday:</strong> 11am - 1am<br>
-              <strong>Sunday:</strong> 11am - 10pm
+              {contactHoursLines().map((line, index) => (
+                <span>
+                  {index > 0 && <br />}
+                  <strong>{line.label}:</strong> {line.hours}
+                </span>
+              ))}
             </p>
             <p class="hours-note">*Hours may vary on holidays and game days</p>
           </div>

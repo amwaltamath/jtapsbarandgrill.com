@@ -3,6 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import OptimizedImage from '../components/OptimizedImage.astro';
 import ChristmasPhotoLightbox from '../components/ChristmasPhotoLightbox.astro';
 import { SITE_ORIGIN } from '../lib/site.mjs';
+import { openingHoursSpecification, shortHoursLine } from '../data/hours';
 
 const title = "Cincinnati Christmas Bar | J Taps Bar and Grill";
 const description =
@@ -122,26 +123,7 @@ const barSchema = {
     latitude: 39.1271,
     longitude: -84.6178,
   },
-  openingHoursSpecification: [
-    {
-      "@type": "OpeningHoursSpecification",
-      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday"],
-      opens: "11:00",
-      closes: "00:00",
-    },
-    {
-      "@type": "OpeningHoursSpecification",
-      dayOfWeek: ["Friday", "Saturday"],
-      opens: "11:00",
-      closes: "01:00",
-    },
-    {
-      "@type": "OpeningHoursSpecification",
-      dayOfWeek: "Sunday",
-      opens: "11:00",
-      closes: "23:00",
-    },
-  ],
+  openingHoursSpecification: openingHoursSpecification(),
   servesCuisine: ["American", "Greek", "Bar Food", "Wings"],
   hasMenu: `${SITE_ORIGIN}/menu`,
   sameAs: [
@@ -357,7 +339,7 @@ const barSchema = {
         <h3>Visit the Christmas bar</h3>
         <p><strong>JTAPS Bar and Grill</strong> · 6441 Glenway Ave, Cincinnati, OH 45211</p>
         <p><a href="tel:+15135749777">(513) 574-9777</a></p>
-        <p>Mon–Thu 11am–12am · Fri–Sat 11am–1am · Sun 11am–11pm</p>
+        <p>{shortHoursLine()}</p>
         <a href="/contact" class="xmas-btn primary">Directions &amp; contact</a>
       </div>
     </section>

@@ -44,6 +44,7 @@ async function sendTest(options: {
   subject: string;
   message: string;
   ctaUrl?: string | null;
+  hideCta?: boolean;
 }) {
   if (!unsubscribeSigningConfigured()) {
     return json({ error: 'UNSUBSCRIBE_SIGNING_SECRET is not configured' }, 500);
@@ -69,6 +70,7 @@ async function sendTest(options: {
     content: options.message,
     preheader: options.subject,
     ctaUrl: campaignCtaUrl(options.ctaUrl),
+    showCtaButton: options.hideCta !== true,
     unsubscribeUrl: links.unsubscribePage,
     preferencesUrl: links.preferencesPage,
   });
@@ -117,6 +119,7 @@ export const POST: APIRoute = async ({ request }) => {
       subject?: string;
       message?: string;
       ctaUrl?: string;
+      hideCta?: boolean;
       sendAll?: boolean;
       subscriberIds?: number[];
       testEmail?: string;
@@ -153,7 +156,7 @@ export const POST: APIRoute = async ({ request }) => {
       if (!to || !subject || !body.message?.trim()) {
         return json({ error: 'Subject, message, and test email are required' }, 400);
       }
-      return sendTest({ to, subject, message: body.message, ctaUrl: body.ctaUrl });
+      return sendTest({ to, subject, message: body.message, ctaUrl: body.ctaUrl, hideCta: body.hideCta === true });
     }
 
     if (body.action === 'status') {
@@ -189,6 +192,7 @@ export const POST: APIRoute = async ({ request }) => {
       subject,
       message: body.message,
       ctaUrl: body.ctaUrl,
+      hideCta: body.hideCta === true,
       sendAll,
       subscriberIds,
       createdBy: adminId || undefined,

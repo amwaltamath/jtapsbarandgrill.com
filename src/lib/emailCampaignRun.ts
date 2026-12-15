@@ -13,6 +13,8 @@ import {
   lockIsFresh,
   remainingCount,
 } from './campaignSend';
+import { isPermanentEmailFailure } from './sendFailures';
+import { suppressSubscribers } from './suppression';
 import { signChannelMessage, unsubscribeSigningConfigured } from './unsubscribeToken';
 
 type Db = SupabaseClient;
@@ -46,6 +48,7 @@ interface CampaignRow {
   queue_complete: boolean | null;
   locked_at: string | null;
   client_key: string | null;
+  hide_cta: boolean | null;
 }
 
 interface DeliveryRow {
@@ -70,7 +73,12 @@ interface BuiltEmail {
 }
 
 const CAMPAIGN_COLUMNS =
-  'id, subject, message, cta_url, sent_count, failed_count, skipped_count, total_recipients, last_subscriber_id, status, audience_ids, admin_copy_sent, queue_complete, locked_at, client_key';
+  'id, subject, message, cta_url, sent_count, failed_count, skipped_count, total_recipients, last_subscriber_id, status, audience_ids, admin_copy_sent, queue_complete, locked_at, client_key, hide_cta';
+
+/** Resend keeps an idempotency key for 24 hours. Stay inside that window when retrying a batch that may already have been accepted. */
+const EMAIL_IDEMPOTENCY_WINDOW_MS = 23 * 60 * 60 * 1000;
+const INTERRUPTED_EMAIL =
+  'Interrupted after the email may have been accepted, so it was not retried.';
 
 function envValue(name: string, fallback = ''): string {
   const fromProcess = process.env[name];
@@ -146,6 +154,7 @@ export async function createEmailCampaign(
     subject: string;
     message: string;
     ctaUrl?: string | null;
+    hideCta?: boolean;
     sendAll: boolean;
     subscriberIds?: number[];
     createdBy?: string;
@@ -161,6 +170,7 @@ export async function createEmailCampaign(
       subject: input.subject.trim(),
       message: input.message,
       cta_url: campaignCtaUrl(input.ctaUrl),
+      hide_cta: input.hideCta === true,
       sent_count: 0,
       failed_count: 0,
       skipped_count: 0,
@@ -229,10 +239,16 @@ async function insertDeliveries(
       if (error) throw new Error(error.message);
     }
   }
+  await suppressSubscribers(
+    db,
+    'email',
+    invalid.map((row) => row.subscriber_id),
+    'Invalid email address',
+  );
 }
 
 async function refreshCounts(db: Db, campaignId: number, status: string): Promise<CampaignRow> {
-  const statuses = ['sent', 'failed', 'skipped', 'pending'] as const;
+  const statuses = ['sent', 'failed', 'skipped', 'pending', 'sending'] as const;
   const counts = await Promise.all(
     statuses.map(async (name) => {
       const { count, error } = await db
@@ -244,8 +260,8 @@ async function refreshCounts(db: Db, campaignId: number, status: string): Promis
       return count ?? 0;
     }),
   );
-  const [sent, failed, skipped, pending] = counts;
-  const total = sent + failed + skipped + pending;
+  const [sent, failed, skipped, pending, sending] = counts;
+  const total = sent + failed + skipped + pending + sending;
   const nextStatus = status === 'paused' ? 'paused' : pending === 0 && status !== 'sending' ? status : status;
   const finalStatus = nextStatus;
   const { data, error } = await db
@@ -279,6 +295,7 @@ async function queueMore(db: Db, campaign: CampaignRow, deadline: number, adminE
         .select('id, email')
         .in('id', slice)
         .eq('email_opt_in', true)
+        .is('email_suppressed_at', null)
         .not('email', 'is', null);
       if (error) throw new Error(error.message);
       await insertDeliveries(db, campaign.id, (data ?? []) as { id: number; email: string }[]);
@@ -292,6 +309,7 @@ async function queueMore(db: Db, campaign: CampaignRow, deadline: number, adminE
         .from('newsletter_subscribers')
         .select('id, email')
         .eq('email_opt_in', true)
+        .is('email_suppressed_at', null)
         .not('email', 'is', null)
         .gt('id', cursor)
         .order('id', { ascending: true })
@@ -346,6 +364,7 @@ function buildEmail(campaign: CampaignRow, delivery: DeliveryRow, name?: string 
     content: campaign.message,
     preheader: subject,
     ctaUrl: campaign.cta_url || undefined,
+    showCtaButton: campaign.hide_cta !== true,
     unsubscribeUrl: links.unsubscribePage,
     preferencesUrl: links.preferencesPage,
   });
@@ -374,6 +393,43 @@ function retryDelay(headers: Record<string, string> | null, attempt: number): nu
   const seconds = raw ? Number(raw) : NaN;
   if (Number.isFinite(seconds) && seconds >= 0) return Math.min(seconds * 1000, 15_000);
   return Math.min(1000 * 2 ** attempt, 8_000);
+}
+
+/**
+ * A previous chunk may have handed a batch to Resend and then stopped before
+ * recording it. Recent rows are put back to pending and retried with the same
+ * idempotency key, so Resend will not send them twice. Older than that window,
+ * they are failed instead of retried.
+ */
+async function recoverInFlightEmailDeliveries(db: Db, campaignId: number) {
+  const cutoff = new Date(Date.now() - EMAIL_IDEMPOTENCY_WINDOW_MS).toISOString();
+  const now = new Date().toISOString();
+  const stale = await db
+    .from('email_campaign_deliveries')
+    .update({ status: 'failed', error: INTERRUPTED_EMAIL, updated_at: now })
+    .eq('campaign_id', campaignId)
+    .eq('status', 'sending')
+    .or(`updated_at.is.null,updated_at.lt.${cutoff}`);
+  if (stale.error) throw new Error(stale.error.message);
+  const fresh = await db
+    .from('email_campaign_deliveries')
+    .update({ status: 'pending', updated_at: now })
+    .eq('campaign_id', campaignId)
+    .eq('status', 'sending')
+    .gte('updated_at', cutoff);
+  if (fresh.error) throw new Error(fresh.error.message);
+}
+
+async function claimPending(db: Db, ids: number[]): Promise<Set<number>> {
+  if (ids.length === 0) return new Set();
+  const { data, error } = await db
+    .from('email_campaign_deliveries')
+    .update({ status: 'sending', updated_at: new Date().toISOString() })
+    .in('id', ids)
+    .eq('status', 'pending')
+    .select('id');
+  if (error) throw new Error(error.message);
+  return new Set((data ?? []).map((row) => row.id as number));
 }
 
 async function markDeliveries(
@@ -454,19 +510,24 @@ async function sendPending(db: Db, resend: Resend, campaign: CampaignRow, deadli
     if (pending.length === 0) return 'ok';
 
     const realIds = pending.map((row) => row.subscriber_id).filter((id) => id > 0);
-    const names = new Map<number, { name: string | null; emailOptIn: boolean }>();
+    const names = new Map<number, { name: string | null; emailOptIn: boolean; suppressed: boolean }>();
     if (realIds.length > 0) {
       const { data: subs, error: subError } = await db
         .from('newsletter_subscribers')
-        .select('id, name, email_opt_in')
+        .select('id, name, email_opt_in, email_suppressed_at')
         .in('id', realIds);
       if (subError) throw new Error(subError.message);
       for (const sub of subs ?? []) {
-        names.set(sub.id, { name: sub.name, emailOptIn: sub.email_opt_in !== false });
+        names.set(sub.id, {
+          name: sub.name,
+          emailOptIn: sub.email_opt_in !== false,
+          suppressed: Boolean(sub.email_suppressed_at),
+        });
       }
     }
 
     const skipped: number[] = [];
+    const suppressed: number[] = [];
     const ready: DeliveryRow[] = [];
     for (const row of pending) {
       if (row.subscriber_id === 0) {
@@ -475,13 +536,22 @@ async function sendPending(db: Db, resend: Resend, campaign: CampaignRow, deadli
       }
       const current = names.get(row.subscriber_id);
       if (!current || !current.emailOptIn) skipped.push(row.id);
+      else if (current.suppressed) suppressed.push(row.id);
       else ready.push(row);
     }
     await markDeliveries(db, skipped, { status: 'skipped', error: null });
+    await markDeliveries(db, suppressed, {
+      status: 'skipped',
+      error: 'Skipped because this address is suppressed',
+    });
     if (ready.length === 0) continue;
 
+    const claimed = await claimPending(db, ready.map((row) => row.id));
+    const sending = ready.filter((row) => claimed.has(row.id));
+    if (sending.length === 0) continue;
+
     const built: BuiltEmail[] = [];
-    for (const row of ready) {
+    for (const row of sending) {
       const name = row.subscriber_id === 0 ? 'JTAPS Admin' : names.get(row.subscriber_id)?.name;
       const email = buildEmail(campaign, row, name);
       if (!email) throw new Error('UNSUBSCRIBE_SIGNING_SECRET is not configured');
@@ -507,12 +577,15 @@ async function sendPending(db: Db, resend: Resend, campaign: CampaignRow, deadli
       } else if (single.retry) {
         return 'time';
       } else {
-        const attempts = (ready.find((row) => row.id === item.deliveryId)?.attempts ?? 0) + 1;
+        const attempts = (sending.find((row) => row.id === item.deliveryId)?.attempts ?? 0) + 1;
+        const permanent = isPermanentEmailFailure(single.message);
+        const giveUp = permanent || attempts >= 3;
         await markDeliveries(db, [item.deliveryId], {
-          status: attempts >= 3 ? 'failed' : 'pending',
+          status: giveUp ? 'failed' : 'pending',
           attempts,
           error: single.message,
         });
+        if (permanent) await suppressSubscribers(db, 'email', [item.subscriberId], single.message);
       }
       await sleep(120);
     }
@@ -539,6 +612,7 @@ export async function runEmailChunk(options: {
     const deadline = Date.now() + SEND_BUDGET_MS;
     let campaign = await loadEmailCampaign(db, campaignId);
     if (!campaign || campaign.status === 'completed') return;
+    await recoverInFlightEmailDeliveries(db, campaignId);
 
     if (!campaign.queue_complete) {
       await queueMore(db, campaign, deadline, options.adminEmail?.trim().toLowerCase());

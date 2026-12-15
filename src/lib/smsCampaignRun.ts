@@ -2,8 +2,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { deferBackground } from './background';
 import { LOCK_STALE_MS, SEND_BUDGET_MS, campaignResumeMessage, lockIsFresh, remainingCount } from './campaignSend';
+import { normalizePhoneToE164 } from './phone';
+import { isPermanentTwilioCode, twilioCodeFromMessage } from './sendFailures';
 import { withStopFooter } from './smsKeywords';
-import { sendSMS } from './twilio';
+import { suppressSubscribers } from './suppression';
+import { TwilioSendError, sendSMS } from './twilio';
 import { signChannelMessage } from './unsubscribeToken';
 
 type Db = SupabaseClient;
@@ -131,6 +134,7 @@ async function queueMore(db: Db, campaign: SmsCampaign, deadline: number) {
       .from('newsletter_subscribers')
       .select('id, phone')
       .eq('sms_opt_in', true)
+      .is('sms_suppressed_at', null)
       .not('phone', 'is', null);
     if (ids) query = query.in('id', ids);
     else query = query.gt('id', cursor).order('id', { ascending: true }).limit(1000);
@@ -144,19 +148,7 @@ async function queueMore(db: Db, campaign: SmsCampaign, deadline: number) {
     while (rest.length && Date.now() < deadline) {
       const slice = rest.splice(0, 200);
       const people = await pull(slice);
-      if (people.length) {
-        const { error } = await db.from('sms_campaign_deliveries').upsert(
-          people.filter((person) => person.phone?.trim()).map((person) => ({
-            campaign_id: campaign.id,
-            subscriber_id: person.id,
-            phone: person.phone.trim(),
-            status: 'pending',
-            attempts: 0,
-          })),
-          { onConflict: 'campaign_id,subscriber_id', ignoreDuplicates: true },
-        );
-        if (error) throw new Error(error.message);
-      }
+      if (people.length) await saveSmsDeliveries(db, campaign.id, people);
       cursor = slice[slice.length - 1];
       await db.from('sms_campaigns').update({ last_subscriber_id: cursor }).eq('id', campaign.id);
     }
@@ -168,17 +160,7 @@ async function queueMore(db: Db, campaign: SmsCampaign, deadline: number) {
         finished = true;
         break;
       }
-      const { error } = await db.from('sms_campaign_deliveries').upsert(
-        page.filter((person) => person.phone?.trim()).map((person) => ({
-          campaign_id: campaign.id,
-          subscriber_id: person.id,
-          phone: person.phone.trim(),
-          status: 'pending',
-          attempts: 0,
-        })),
-        { onConflict: 'campaign_id,subscriber_id', ignoreDuplicates: true },
-      );
-      if (error) throw new Error(error.message);
+      await saveSmsDeliveries(db, campaign.id, page);
       cursor = page[page.length - 1].id;
       await db.from('sms_campaigns').update({ last_subscriber_id: cursor }).eq('id', campaign.id);
       if (page.length < 1000) {
@@ -192,8 +174,41 @@ async function queueMore(db: Db, campaign: SmsCampaign, deadline: number) {
   }
 }
 
+function smsDeliveryRows(campaignId: number, people: { id: number; phone: string }[]) {
+  return people
+    .filter((person) => person.phone?.trim())
+    .map((person) => {
+      const phone = person.phone.trim();
+      const valid = normalizePhoneToE164(phone) !== null;
+      return {
+        campaign_id: campaignId,
+        subscriber_id: person.id,
+        phone,
+        status: valid ? 'pending' : 'failed',
+        attempts: valid ? 0 : 1,
+        error: valid ? null : 'Invalid phone number',
+      };
+    });
+}
+
+async function saveSmsDeliveries(db: Db, campaignId: number, people: { id: number; phone: string }[]) {
+  const rows = smsDeliveryRows(campaignId, people);
+  if (rows.length === 0) return;
+  const { error } = await db.from('sms_campaign_deliveries').upsert(rows, {
+    onConflict: 'campaign_id,subscriber_id',
+    ignoreDuplicates: true,
+  });
+  if (error) throw new Error(error.message);
+  await suppressSubscribers(
+    db,
+    'sms',
+    rows.filter((row) => row.status === 'failed').map((row) => row.subscriber_id),
+    'Invalid phone number',
+  );
+}
+
 async function refresh(db: Db, id: number, status: string) {
-  const names = ['sent', 'failed', 'skipped', 'pending'] as const;
+  const names = ['sent', 'failed', 'skipped', 'pending', 'sending'] as const;
   const counts = await Promise.all(names.map(async (name) => {
     const { count, error } = await db
       .from('sms_campaign_deliveries')
@@ -203,22 +218,24 @@ async function refresh(db: Db, id: number, status: string) {
     if (error) throw new Error(error.message);
     return count ?? 0;
   }));
-  const [sent, failed, skipped, pending] = counts;
+  const [sent, failed, skipped, pending, sending] = counts;
   await db.from('sms_campaigns').update({
     sent_count: sent,
     failed_count: failed,
     skipped_count: skipped,
-    total_recipients: sent + failed + skipped + pending,
+    total_recipients: sent + failed + skipped + pending + sending,
     status,
     sent_at: new Date().toISOString(),
   }).eq('id', id);
-  return pending;
+  return pending + sending;
 }
 
 async function runChunk(db: Db, campaignId: number, lockToken: string, continueUrl: string) {
   let chain = false;
   try {
     const deadline = Date.now() + SEND_BUDGET_MS;
+    // Twilio has no idempotency key. A row left in "sending" may already have
+    // been accepted, so a resume records it as failed and does not send again.
     await db
       .from('sms_campaign_deliveries')
       .update({
@@ -229,7 +246,11 @@ async function runChunk(db: Db, campaignId: number, lockToken: string, continueU
       .eq('campaign_id', campaignId)
       .eq('status', 'sending');
     let campaign = await load(db, campaignId);
-    if (!campaign || campaign.status === 'completed') return;
+    if (!campaign) return;
+    if (campaign.status === 'completed') {
+      await refresh(db, campaignId, 'completed');
+      return;
+    }
     if (!campaign.queue_complete) {
       await queueMore(db, campaign, deadline);
       campaign = await load(db, campaignId);
@@ -249,12 +270,21 @@ async function runChunk(db: Db, campaignId: number, lockToken: string, continueU
       const ids = pending.map((row) => row.subscriber_id);
       const { data: subs, error: subError } = await db
         .from('newsletter_subscribers')
-        .select('id, sms_opt_in')
+        .select('id, sms_opt_in, sms_suppressed_at')
         .in('id', ids);
       if (subError) throw new Error(subError.message);
       const opted = new Map((subs ?? []).map((row) => [row.id, row.sms_opt_in === true]));
+      const suppressed = new Map((subs ?? []).map((row) => [row.id, Boolean(row.sms_suppressed_at)]));
       for (const row of pending) {
         if (Date.now() > deadline) break;
+        if (suppressed.get(row.subscriber_id)) {
+          await db.from('sms_campaign_deliveries').update({
+            status: 'skipped',
+            error: 'Skipped because this number is suppressed',
+            updated_at: new Date().toISOString(),
+          }).eq('id', row.id);
+          continue;
+        }
         if (!opted.get(row.subscriber_id)) {
           await db.from('sms_campaign_deliveries').update({ status: 'skipped', updated_at: new Date().toISOString() }).eq('id', row.id);
           continue;
@@ -271,12 +301,21 @@ async function runChunk(db: Db, campaignId: number, lockToken: string, continueU
           await sendSMS(row.phone, campaign.message);
           await db.from('sms_campaign_deliveries').update({ status: 'sent', error: null, updated_at: new Date().toISOString() }).eq('id', row.id);
         } catch (err) {
+          const message = err instanceof Error ? err.message : 'SMS failed';
+          const code = err instanceof TwilioSendError ? err.code : twilioCodeFromMessage(message);
+          const permanent = isPermanentTwilioCode(code);
+          // No error code means the request may have reached Twilio. Do not retry it.
+          const unknownOutcome = !(err instanceof TwilioSendError) || err.code === null;
           const attempts = (row.attempts ?? 0) + 1;
+          const retry = !permanent && !unknownOutcome && attempts < 3;
           await db.from('sms_campaign_deliveries').update({
-            status: attempts >= 3 ? 'failed' : 'pending',
-            error: err instanceof Error ? err.message : 'SMS failed',
+            status: retry ? 'pending' : 'failed',
+            error: unknownOutcome && !permanent
+              ? `${message} (not retried, because it is unclear whether Twilio accepted it)`
+              : message,
             updated_at: new Date().toISOString(),
           }).eq('id', row.id);
+          if (permanent) await suppressSubscribers(db, 'sms', [row.subscriber_id], message);
         }
         await new Promise((resolve) => setTimeout(resolve, 250));
       }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { headerHoursLine } from '../data/hours';
 import { ORDER_ONLINE_URL } from '../lib/orderLink';
 import '../styles/navigation.css';
 
@@ -58,7 +59,7 @@ export default function Navigation() {
               (513) 574-9777
             </a>
             <span className="utility-divider">|</span>
-            <span className="utility-hours">Mon-Thu 11am-12am · Fri-Sat 11am-1am · Sun 11am-11pm</span>
+            <span className="utility-hours">{headerHoursLine()}</span>
           </div>
           <div className="utility-right">
             <a href="https://www.facebook.com/JTAPS" target="_blank" rel="noopener" aria-label="Facebook" className="utility-social">

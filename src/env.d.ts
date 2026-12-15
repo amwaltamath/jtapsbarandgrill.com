@@ -17,6 +17,8 @@ interface ImportMetaEnv {
   readonly FOCUS_POS_XML_PARAM?: string;
   /** HMAC secret for per-recipient unsubscribe and email-preference links. */
   readonly UNSUBSCRIBE_SIGNING_SECRET?: string;
+  /** Svix signing secret for the Resend bounce and complaint webhook. */
+  readonly RESEND_WEBHOOK_SECRET?: string;
   readonly TWILIO_ACCOUNT_SID?: string;
   readonly TWILIO_AUTH_TOKEN?: string;
   readonly TWILIO_PHONE_NUMBER?: string;
