@@ -83,6 +83,23 @@ export default function CustomerLogin() {
         return;
       }
 
+      const needsSmsSubscribe = formData.smsOptIn && Boolean(formData.phone.trim());
+      if (formData.smsOptIn && !formData.phone.trim()) {
+        setError('Enter a phone number to receive SMS.');
+        setLoading(false);
+        return;
+      }
+
+      let turnstileToken = '';
+      if (needsSmsSubscribe && turnstileSiteKey) {
+        turnstileToken = turnstileRef.current?.getToken() || '';
+        if (!turnstileToken) {
+          setError('Please complete the security check and try again.');
+          setLoading(false);
+          return;
+        }
+      }
+
       const { data, error: signupError } = await supabase.auth.signUp({
         email: formData.email.toLowerCase().trim(),
         password: formData.password,
@@ -110,16 +127,7 @@ export default function CustomerLogin() {
           .insert([profileData]);
 
         // If phone provided and SMS opted in, add to newsletter_subscribers for SMS
-        if (formData.smsOptIn && formData.phone.trim()) {
-          let turnstileToken = '';
-          if (turnstileSiteKey) {
-            turnstileToken = turnstileRef.current?.getToken() || '';
-            if (!turnstileToken) {
-              setError('Please complete the security check and try again.');
-              setLoading(false);
-              return;
-            }
-          }
+        if (needsSmsSubscribe) {
           try {
             const subscribeRes = await fetch('/api/subscribe', {
               method: 'POST',
@@ -137,11 +145,14 @@ export default function CustomerLogin() {
               const payload = (await subscribeRes.json().catch(() => null)) as
                 | { error?: string }
                 | null;
-              turnstileRef.current?.reset();
-              console.warn(
-                'Newsletter SMS signup failed:',
-                payload?.error || subscribeRes.status,
-              );
+              const message = payload?.error || 'Failed to add SMS subscription.';
+              if (turnstileSiteKey && (subscribeRes.status === 400 || subscribeRes.status === 403)) {
+                turnstileRef.current?.reset();
+                setError(message);
+                setLoading(false);
+                return;
+              }
+              console.warn('Newsletter SMS signup failed:', message);
             }
           } catch (subscribeError) {
             turnstileRef.current?.reset();
