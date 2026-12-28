@@ -9,6 +9,11 @@ import {
   consentSource,
 } from "../../lib/consent";
 import { listUnsubscribeHeaders, marketingLinksFor } from "../../lib/marketingLinks";
+import {
+  clientIpFromRequest,
+  turnstileConfigured,
+  verifyTurnstileToken,
+} from "../../lib/turnstile";
 
 const headers = { "Content-Type": "application/json" };
 
@@ -27,6 +32,25 @@ export const POST: APIRoute = async ({ request }) => {
 
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return json({ error: "Please enter a valid email address." }, 400);
+    }
+
+    if (turnstileConfigured()) {
+      const token =
+        typeof body?.turnstileToken === "string" ? body.turnstileToken.trim() : "";
+      if (!token) {
+        return json(
+          { error: "Please complete the security check and try again." },
+          400,
+        );
+      }
+      const verify = await verifyTurnstileToken(token, clientIpFromRequest(request));
+      if (!verify.ok) {
+        console.warn("Turnstile verification failed:", verify.errorCodes);
+        return json(
+          { error: "Security verification failed. Please try again." },
+          403,
+        );
+      }
     }
 
     let phone: string | null = null;

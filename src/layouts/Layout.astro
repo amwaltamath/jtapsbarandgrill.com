@@ -40,6 +40,7 @@ const {
 } = Astro.props;
 
 const pageUrl = canonicalUrl(Astro.url.pathname);
+const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
 const showSnowfall =
   isSnowSeasonActive() && isSnowAllowedPath(Astro.url.pathname);
 const ogImageUrl = absoluteUrl(ogImage);
@@ -166,6 +167,9 @@ const restaurantSchema = {
               <label for="newsletterPhoneInput">Mobile number</label>
               <input id="newsletterPhoneInput" type="tel" name="phone" placeholder="(513) 555-1234" autocomplete="tel" inputmode="tel" />
             </div>
+            {turnstileSiteKey && (
+              <div class="newsletter-turnstile" id="newsletterTurnstile" aria-label="Security check" />
+            )}
           </form>
           <p class="newsletter-msg" id="newsletterMsg"></p>
           <p class="newsletter-fine">No spam, ever. Unsubscribe anytime.</p>
@@ -256,6 +260,14 @@ const restaurantSchema = {
 
     <!-- Scroll reveal animations -->
     <script>
+      import {
+        getTurnstileToken,
+        loadTurnstileScript,
+        mountTurnstile,
+        resetTurnstile,
+        turnstileBrowserSiteKey,
+      } from '../lib/turnstileClient.ts';
+
       const observerOptions = { threshold: 0.1, rootMargin: '0px 0px -50px 0px' };
       const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
@@ -281,6 +293,16 @@ const restaurantSchema = {
       // Newsletter form
       const nlForm = document.getElementById('newsletterForm') as HTMLFormElement | null;
       const nlMsg = document.getElementById('newsletterMsg');
+      let newsletterTurnstileWidgetId: string | null = null;
+      const newsletterTurnstileSiteKey = turnstileBrowserSiteKey();
+      const newsletterTurnstileEl = document.getElementById('newsletterTurnstile');
+      if (newsletterTurnstileSiteKey && newsletterTurnstileEl) {
+        void loadTurnstileScript().then(() =>
+          mountTurnstile(newsletterTurnstileEl, newsletterTurnstileSiteKey).then((id) => {
+            newsletterTurnstileWidgetId = id;
+          }),
+        );
+      }
       if (nlForm && nlMsg) {
         const smsBox = nlForm.querySelector('input[name="smsOptIn"]') as HTMLInputElement | null;
         const phoneInput = nlForm.querySelector('input[name="phone"]') as HTMLInputElement | null;
@@ -305,6 +327,14 @@ const restaurantSchema = {
             nlMsg.className = 'newsletter-msg error';
             return;
           }
+          const turnstileToken = newsletterTurnstileSiteKey
+            ? getTurnstileToken(newsletterTurnstileWidgetId ?? undefined)
+            : '';
+          if (newsletterTurnstileSiteKey && !turnstileToken) {
+            nlMsg.textContent = 'Please complete the security check and try again.';
+            nlMsg.className = 'newsletter-msg error';
+            return;
+          }
           btn.disabled = true;
           btn.textContent = 'Subscribing...';
           nlMsg.textContent = '';
@@ -313,7 +343,13 @@ const restaurantSchema = {
             const res = await fetch('/api/subscribe', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ email, smsOptIn, phone: smsOptIn ? phone : '', source: 'footer_newsletter' })
+              body: JSON.stringify({
+                email,
+                smsOptIn,
+                phone: smsOptIn ? phone : '',
+                source: 'footer_newsletter',
+                ...(turnstileToken ? { turnstileToken } : {}),
+              }),
             });
             const data = await res.json();
             if (res.ok) {
@@ -322,9 +358,15 @@ const restaurantSchema = {
               nlForm.reset();
               if (phoneWrap) phoneWrap.hidden = true;
               if (phoneInput) phoneInput.required = false;
+              if (newsletterTurnstileSiteKey) {
+                resetTurnstile(newsletterTurnstileWidgetId ?? undefined);
+              }
             } else {
               nlMsg.textContent = data.error || 'Something went wrong. Please try again.';
               nlMsg.className = 'newsletter-msg error';
+              if (newsletterTurnstileSiteKey) {
+                resetTurnstile(newsletterTurnstileWidgetId ?? undefined);
+              }
             }
           } catch {
             nlMsg.textContent = 'Network error. Please try again.';
