@@ -56,6 +56,16 @@ export const POST: APIRoute = async ({ request }) => {
   const variants = phoneLookupVariants(params.From);
   if (variants.length === 0) return twiml();
 
+  if (keyword === 'start') {
+    const { data: rows } = await supabaseAdmin
+      .from('newsletter_subscribers')
+      .select('id, sms_suppressed_at')
+      .in('phone', variants);
+    const allBlocked =
+      (rows ?? []).length > 0 && (rows ?? []).every((r) => Boolean(r.sms_suppressed_at));
+    if (allBlocked) return twiml();
+  }
+
   const now = new Date().toISOString();
   const update = keyword === 'stop'
     ? { sms_opt_in: false, sms_unsubscribed_at: now }
@@ -67,10 +77,11 @@ export const POST: APIRoute = async ({ request }) => {
         sms_unsubscribed_at: null,
       };
 
-  const { error } = await supabaseAdmin
-    .from('newsletter_subscribers')
-    .update(update)
-    .in('phone', variants);
+  const startQuery = supabaseAdmin.from('newsletter_subscribers').update(update).in('phone', variants);
+  const { error } =
+    keyword === 'start'
+      ? await startQuery.is('sms_suppressed_at', null)
+      : await startQuery;
 
   if (error) {
     console.error('Twilio inbound update failed', error);

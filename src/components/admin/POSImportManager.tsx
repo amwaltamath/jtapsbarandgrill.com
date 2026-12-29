@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { downloadNewsletterSubscribersCsv } from '../../lib/downloadNewsletterExport';
+import SubscriberRemoveUpload from './SubscriberRemoveUpload';
 
 interface POSRecord {
   card_number: string;
@@ -405,6 +406,8 @@ export default function POSImportManager() {
           </p>
         )}
       </div>
+
+      <SubscriberRemoveUpload />
 
       {/* Preview Section */}
       {records.length > 0 && (

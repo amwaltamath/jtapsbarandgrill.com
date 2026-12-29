@@ -10,6 +10,11 @@ import { campaignCtaUrl } from '../src/lib/emailTemplates.ts';
 import { isPermanentEmailFailure, isPermanentTwilioCode } from '../src/lib/sendFailures.ts';
 import { suppressionFromResendEvent, verifyResendWebhook } from '../src/lib/resendWebhook.ts';
 import { contactHoursLines, footerHoursLines, headerHoursLine, shortHoursLine } from '../src/data/hours.ts';
+import {
+  parseSubscriberRemoveCsv,
+  splitCsvLine,
+} from '../src/lib/subscriberRemoveCsv.ts';
+import { isEmailMarketingBlocked } from '../src/lib/marketingSuppression.ts';
 
 process.env.UNSUBSCRIBE_SIGNING_SECRET = 'test-secret-test-secret-test-secret';
 
@@ -128,5 +133,23 @@ assert.deepEqual(contactHoursLines(), [
   { label: 'Friday - Saturday', hours: '11am - 1am' },
   { label: 'Sunday', hours: '11am - 11pm' },
 ]);
+
+assert.deepEqual(splitCsvLine('a,"b,c",d'), ['a', 'b,c', 'd']);
+
+const flagged = parseSubscriberRemoveCsv(
+  'id,email,name,bucket\n3754,f.o.x..n.a.be@gmail.com,,Likely bot\n,Guest@Example.com,,\n',
+);
+assert.equal(flagged.rows.length, 2);
+assert.equal(flagged.rows[0].id, 3754);
+assert.equal(flagged.rows[0].email, 'f.o.x..n.a.be@gmail.com');
+assert.equal(flagged.rows[1].id, null);
+assert.equal(flagged.rows[1].email, 'guest@example.com');
+
+const emailsOnly = parseSubscriberRemoveCsv('one@example.com\ntwo@example.com\n');
+assert.equal(emailsOnly.rows.length, 2);
+assert.equal(emailsOnly.rows[0].email, 'one@example.com');
+
+assert.equal(isEmailMarketingBlocked({ email_suppressed_at: null }), false);
+assert.equal(isEmailMarketingBlocked({ email_suppressed_at: '2026-01-01T00:00:00Z' }), true);
 
 console.log('marketing checks passed');
