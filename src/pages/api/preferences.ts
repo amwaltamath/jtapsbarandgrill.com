@@ -3,6 +3,7 @@ import { supabaseAdmin } from '../../lib/supabase';
 import { loadSubscriberByToken } from '../../lib/marketingSubscriber';
 import { normalizePhoneToE164 } from '../../lib/phone';
 import { EMAIL_PREFERENCES_TEXT_VERSION, SMS_PREFERENCES_TEXT_VERSION } from '../../lib/consent';
+import { isEmailMarketingBlocked, isSmsMarketingBlocked } from '../../lib/marketingSuppression';
 
 export const prerender = false;
 
@@ -19,9 +20,24 @@ export const POST: APIRoute = async ({ request }) => {
   const row = lookup.subscriber;
   const emailOptIn = form.get('emailOptIn') === 'on';
   const smsOptIn = form.get('smsOptIn') === 'on';
+  const back = `/preferences?token=${encodeURIComponent(token)}`;
+
+  const { data: suppressionRow } = await supabaseAdmin
+    .from('newsletter_subscribers')
+    .select('email_suppressed_at, sms_suppressed_at')
+    .eq('id', row.id)
+    .maybeSingle();
+  const blockedEmail = isEmailMarketingBlocked(suppressionRow ?? {});
+  const blockedSms = isSmsMarketingBlocked(suppressionRow ?? {});
+
+  if (emailOptIn && blockedEmail) {
+    return redirect(`${back}&error=suppressed-email`);
+  }
+  if (smsOptIn && blockedSms) {
+    return redirect(`${back}&error=suppressed-sms`);
+  }
   const phoneRaw = String(form.get('phone') || '');
   const phone = normalizePhoneToE164(phoneRaw) || (row.phone ? normalizePhoneToE164(row.phone) : null);
-  const back = `/preferences?token=${encodeURIComponent(token)}`;
 
   if (smsOptIn && !phone) return redirect(`${back}&error=phone`);
 

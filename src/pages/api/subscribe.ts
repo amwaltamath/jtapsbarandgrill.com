@@ -14,6 +14,12 @@ import {
   turnstileConfigured,
   verifyTurnstileToken,
 } from "../../lib/turnstile";
+import {
+  EMAIL_SUPPRESSED_MESSAGE,
+  SMS_SUPPRESSED_MESSAGE,
+  isEmailMarketingBlocked,
+  isSmsMarketingBlocked,
+} from "../../lib/marketingSuppression";
 
 const headers = { "Content-Type": "application/json" };
 
@@ -81,7 +87,9 @@ export const POST: APIRoute = async ({ request }) => {
 
     const { data: existing, error: existingError } = await supabaseAdmin
       .from("newsletter_subscribers")
-      .select("id, phone, sms_opt_in, email_opt_in, name")
+      .select(
+        "id, phone, sms_opt_in, email_opt_in, name, email_suppressed_at, sms_suppressed_at",
+      )
       .eq("email", email)
       .maybeSingle();
     if (existingError) {
@@ -108,6 +116,13 @@ export const POST: APIRoute = async ({ request }) => {
       : null;
 
     if (existing) {
+      if (isEmailMarketingBlocked(existing)) {
+        return json({ error: EMAIL_SUPPRESSED_MESSAGE }, 403);
+      }
+      if (smsConsent && isSmsMarketingBlocked(existing)) {
+        return json({ error: SMS_SUPPRESSED_MESSAGE }, 403);
+      }
+
       const addingSms = Boolean(smsConsent) && (existing.sms_opt_in !== true || existing.phone !== phone);
       const resubscribingEmail = existing.email_opt_in !== true;
       if (!addingSms && !resubscribingEmail) {
