@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
+import TurnstileWidget, { type TurnstileWidgetHandle } from './TurnstileWidget';
+import { turnstileBrowserSiteKey } from '../lib/turnstileClient';
 import '../styles/customer-auth.css';
 
 export default function CustomerLogin() {
@@ -15,6 +17,8 @@ export default function CustomerLogin() {
     phone: '',
     smsOptIn: false
   });
+  const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
+  const turnstileSiteKey = turnstileBrowserSiteKey();
 
   useEffect(() => {
     // Check if already logged in
@@ -79,6 +83,23 @@ export default function CustomerLogin() {
         return;
       }
 
+      const needsSmsSubscribe = formData.smsOptIn && Boolean(formData.phone.trim());
+      if (formData.smsOptIn && !formData.phone.trim()) {
+        setError('Enter a phone number to receive SMS.');
+        setLoading(false);
+        return;
+      }
+
+      let turnstileToken = '';
+      if (needsSmsSubscribe && turnstileSiteKey) {
+        turnstileToken = turnstileRef.current?.getToken() || '';
+        if (!turnstileToken) {
+          setError('Please complete the security check and try again.');
+          setLoading(false);
+          return;
+        }
+      }
+
       const { data, error: signupError } = await supabase.auth.signUp({
         email: formData.email.toLowerCase().trim(),
         password: formData.password,
@@ -106,9 +127,9 @@ export default function CustomerLogin() {
           .insert([profileData]);
 
         // If phone provided and SMS opted in, add to newsletter_subscribers for SMS
-        if (formData.smsOptIn && formData.phone.trim()) {
+        if (needsSmsSubscribe) {
           try {
-            await fetch('/api/subscribe', {
+            const subscribeRes = await fetch('/api/subscribe', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -117,9 +138,24 @@ export default function CustomerLogin() {
                 phone: formData.phone,
                 smsOptIn: true,
                 source: 'account_signup',
+                ...(turnstileToken ? { turnstileToken } : {}),
               }),
             });
+            if (!subscribeRes.ok) {
+              const payload = (await subscribeRes.json().catch(() => null)) as
+                | { error?: string }
+                | null;
+              const message = payload?.error || 'Failed to add SMS subscription.';
+              if (turnstileSiteKey && (subscribeRes.status === 400 || subscribeRes.status === 403)) {
+                turnstileRef.current?.reset();
+                setError(message);
+                setLoading(false);
+                return;
+              }
+              console.warn('Newsletter SMS signup failed:', message);
+            }
           } catch (subscribeError) {
+            turnstileRef.current?.reset();
             console.warn('Newsletter SMS signup skipped:', subscribeError);
           }
         }
@@ -289,6 +325,10 @@ export default function CustomerLogin() {
                 className="form-input"
               />
             </div>
+
+            {turnstileSiteKey && formData.phone.trim() && formData.smsOptIn && (
+              <TurnstileWidget widgetRef={turnstileRef} className="auth-turnstile" />
+            )}
 
             <button type="submit" disabled={loading} className="auth-button">
               {loading ? 'Creating Account...' : 'Sign Up'}

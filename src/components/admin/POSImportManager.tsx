@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
+import { downloadNewsletterSubscribersCsv } from '../../lib/downloadNewsletterExport';
 
 interface POSRecord {
   card_number: string;
@@ -119,6 +120,7 @@ export default function POSImportManager() {
   const [importLogs, setImportLogs] = useState<ImportLog[]>([]);
   const [loading, setLoading] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [fileName, setFileName] = useState('');
@@ -231,6 +233,25 @@ export default function POSImportManager() {
       setLoading(false);
     };
     reader.readAsText(file);
+  };
+
+  const handleExportSubscribers = async () => {
+    setError('');
+    setSuccess('');
+    setExporting(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        setError('Not authenticated. Please login again.');
+        return;
+      }
+      const filename = await downloadNewsletterSubscribersCsv(session.access_token);
+      setSuccess(`Downloaded ${filename}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to export subscribers');
+    } finally {
+      setExporting(false);
+    }
   };
 
   const handleImport = async () => {
@@ -362,14 +383,27 @@ export default function POSImportManager() {
               accept=".csv"
               onChange={handleFileUpload}
               style={{ display: 'none' }}
+              disabled={exporting}
             />
           </label>
-          {fileName && (
-            <span style={{ color: '#ccc' }}>
-              {fileName} — {records.length} records parsed
-            </span>
-          )}
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={handleExportSubscribers}
+            disabled={exporting || importing}
+          >
+            {exporting ? 'Preparing…' : '📥 Export Subscribers CSV'}
+          </button>
         </div>
+        <p style={{ color: '#9ca3af', fontSize: '13px', marginTop: '12px', lineHeight: 1.45 }}>
+          Export downloads the full marketing subscriber list as CSV for review. It does not send email or SMS
+          and does not change opt-ins or delete anyone.
+        </p>
+        {fileName && (
+          <p style={{ color: '#ccc', marginTop: '8px' }}>
+            {fileName} — {records.length} records parsed
+          </p>
+        )}
       </div>
 
       {/* Preview Section */}

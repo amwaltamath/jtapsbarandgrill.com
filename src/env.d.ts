@@ -3,6 +3,10 @@
 interface ImportMetaEnv {
   readonly PUBLIC_SUPABASE_URL: string;
   readonly PUBLIC_SUPABASE_ANON_KEY: string;
+  /** Cloudflare Turnstile site key (public). Pair with TURNSTILE_SECRET_KEY on the server. */
+  readonly PUBLIC_TURNSTILE_SITE_KEY?: string;
+  /** Cloudflare Turnstile secret for /api/subscribe verification. */
+  readonly TURNSTILE_SECRET_KEY?: string;
   readonly SUPABASE_SERVICE_ROLE_KEY: string;
   readonly PUBLIC_VAPID_PUBLIC_KEY: string;
   readonly VAPID_PRIVATE_KEY: string;

@@ -486,6 +486,12 @@ footer {
   display: none !important;
 }
 
+.newsletter-turnstile {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.75rem;
+}
+
 .newsletter-phone {
   text-align: left;
 }
