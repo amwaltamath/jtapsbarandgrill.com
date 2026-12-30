@@ -24,7 +24,8 @@ export const happyHour = {
   days: "Monday–Friday",
   hours: "12 PM – 7 PM",
   summary: "Monday–Friday · 12 PM – 7 PM",
-  note: "Drink and appetizer deals all afternoon — see each day for featured specials.",
+  offers: "$2 off appetizers · 50¢ off all drinks",
+  note: "Monday–Friday 12 PM – 7 PM: $2 off appetizers and 50¢ off all drinks.",
 };
 
 export const weeklySpecials: WeeklySpecial[] = [
@@ -52,27 +53,28 @@ export const weeklySpecials: WeeklySpecial[] = [
     day: "Thursday",
     emoji: "🍺",
     headline: "Draft Night",
-    offer: "$3 short drafts",
+    offer: "$3 short domestic drafts",
   },
   {
     day: "Friday",
     emoji: "🍟",
     headline: "Appetizer Friday",
     offer: "$2 off appetizers",
-    extra: "During happy hour",
+    extra: "All day",
   },
   {
     day: "Saturday",
     emoji: "🏈",
     headline: "College Football",
     offer: "$15 beer buckets",
-    extra: "All day on game day",
+    extra: "All day on game day · $7 espresso martinis",
   },
   {
     day: "Sunday",
     emoji: "🐅",
     headline: "Who Dey Day",
     offer: "NFL games · $15 beer buckets",
+    extra: "$7 espresso martinis",
     highlight: true,
   },
 ];

@@ -261,12 +261,20 @@ export function specialsJsonLd(cards: PublicSpecialCard[]) {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     name: 'Weekly Specials at JTAPS Bar and Grill',
-    itemListElement: cards.map((card, index) => ({
-      '@type': 'ListItem',
-      position: index + 1,
-      name: `${card.dayLabel}: ${card.headline}`,
-      description: [card.offer, card.extra].filter(Boolean).join(' '),
-    })),
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: `Happy Hour (${happyHour.days})`,
+        description: `${happyHour.summary}. ${happyHour.offers}`,
+      },
+      ...cards.map((card, index) => ({
+        '@type': 'ListItem',
+        position: index + 2,
+        name: `${card.dayLabel}: ${card.headline}`,
+        description: [card.offer, card.extra].filter(Boolean).join(' '),
+      })),
+    ],
   };
 }
 
