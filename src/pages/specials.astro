@@ -9,7 +9,7 @@ const specialsContent = await loadPublicSpecials();
 
 const title = "Weekly Specials & Happy Hour | JTAPS Bar & Grill Cincinnati";
 const description =
-  "JTAPS daily deals: 90¢ wing Monday, 80¢ boneless Tuesday, $7 gyro Wednesday, $3 drafts Thursday, $2 off apps Friday, $15 buckets on game weekends. Happy hour Mon–Fri 12–7 PM.";
+  "JTAPS daily deals: 90¢ wing Monday, 80¢ boneless Tuesday, $7 gyro Wednesday, $3 short domestic drafts Thursday, $2 off apps all day Friday, $15 buckets and $7 espresso martinis weekends. Happy hour Mon–Fri 12–7 PM: $2 off appetizers, 50¢ off all drinks.";
 const ogImage = "/images/Cincinnati Wings.jpg";
 ---
 
@@ -24,7 +24,7 @@ const ogImage = "/images/Cincinnati Wings.jpg";
     <section class="specials-page__hero">
       <h1>Weekly Specials</h1>
       <p>
-        {happyHour.title} {happyHour.summary}. See what&apos;s on every day of the week below.
+        {happyHour.title} {happyHour.summary}: {happyHour.offers}. See what&apos;s on every day of the week below.
       </p>
     </section>
 

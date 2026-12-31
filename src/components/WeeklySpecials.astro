@@ -45,7 +45,7 @@ const showHappyHourToday = isHappyHourDayET(today);
 
     <div class="weekly-specials__happy-hour reveal-on-scroll">
       <strong>{happyHour.title}</strong>
-      <span>{happyHour.summary}</span>
+      <span>{happyHour.summary} — {happyHour.offers}</span>
     </div>
 
     {todaySpecial && (
@@ -69,7 +69,9 @@ const showHappyHourToday = isHappyHourDayET(today);
         )}
         {todaySpecial.extra && <p class="weekly-specials__today-extra">{todaySpecial.extra}</p>}
         {showHappyHourToday && (
-          <p class="weekly-specials__today-extra">Plus happy hour until 7 PM.</p>
+          <p class="weekly-specials__today-extra">
+            Plus happy hour until 7 PM ({happyHour.offers}).
+          </p>
         )}
       </div>
     )}

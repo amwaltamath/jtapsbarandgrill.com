@@ -12,7 +12,7 @@ export const featuredGame = {
   location: "Paycor Stadium",
   doors: "11 AM",
   offer:
-    "Can't be at Paycor? Catch every snap on 50+ HD TVs — Appetizer Friday ($2 off apps) and happy hour until 7 PM.",
+    "Can't be at Paycor? Catch every snap on 50+ HD TVs — Appetizer Friday ($2 off apps all day) and happy hour until 7 PM ($2 off apps, 50¢ off drinks).",
   highlightLine: "🏈 Regional Final · 🍟 Appetizer Friday",
   promoWeekday: "Friday" as const,
   primaryCta: {
@@ -49,7 +49,7 @@ export const featuredGameMnfNov24 = {
   kickoff: "8:20 PM",
   location: undefined as string | undefined,
   doors: "11 AM",
-  offer: "Who Dey on 50+ HD TVs — 90¢ wing night and happy hour until 7 PM.",
+  offer: "Who Dey on 50+ HD TVs — 90¢ wing night and happy hour until 7 PM ($2 off apps, 50¢ off drinks).",
   highlightLine: "🏈 Monday Night Football · 🍗 90¢ wings",
   promoWeekday: "Monday" as const,
   primaryCta: {
